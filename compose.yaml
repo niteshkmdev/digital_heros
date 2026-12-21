@@ -1,0 +1,24 @@
+# Local development database only. Start with `npm run db:up`.
+# Production uses the Supabase project's connection strings instead.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: presshouse-db
+    environment:
+      # local-only credentials; never reuse them anywhere else
+      POSTGRES_USER: presshouse
+      POSTGRES_PASSWORD: presshouse
+      POSTGRES_DB: presshouse
+    ports:
+      # bound to this machine only
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U presshouse -d presshouse']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

@@ -28,4 +28,4 @@ All trackers use tables, like `Plans/00-Master-Tracker.md`: one row per task or 
   - `npm run typecheck` (runs `next typegen` first)
   - `npm run format`, `npm run format:check`
   - `npm test`
-  - `npm run db:generate`, `npm run db:migrate`, `npm run db:seed` (added in section 03)
+  - `npm run db:up` / `db:down` (local Postgres in Docker), `db:generate`, `db:migrate`, `db:seed`, `db:studio`

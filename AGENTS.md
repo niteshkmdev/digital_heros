@@ -39,7 +39,8 @@ Plan one section at a time. Do not write plans for later sections in advance.
 - Customers never receive production files or other customers' data.
 - Print-file generation and CSV merge run on the server.
 - Never commit `.env`. Add every new variable to `.env.example`.
-- Change the database only through Drizzle migrations.
+- Change the database only through Drizzle migrations: edit `src/server/db/schema/` (one file per area), run `npm run db:generate`, commit the SQL in `drizzle/`.
+- App code reads the database through `db()` from `src/server/db`. Quote `"user"` and `"order"` in any raw SQL.
 - Mobile-first. Every screen works at 320px width without horizontal page scroll.
 - Sidebar: from 1024px it collapses to an icon bar and is never fully hidden; below 1024px it is a drawer from the left.
 - Scrollbars are styled, not browser default.

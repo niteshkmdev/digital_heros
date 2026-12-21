@@ -4,16 +4,21 @@ Custom web-to-print platform (Digital Heroes Level 2 assignment). Requirements: 
 
 ## Workflow
 
-1. Read `Plans/00-Master-Plan.md` and `Plans/00-Master-Tracker.md`.
-2. Open the plan and tracker for the section you are working on.
-3. Tick tracker items only after they are verified. Update the master tracker when a section changes status.
-4. Record new decisions in the decision log in the master plan.
-5. If `Plans/` is missing (fresh clone), use `PRD.md` as the source of truth.
+Plan one section at a time. Do not write plans for later sections in advance.
+
+1. Read `Plans/00-Master-Plan.md` and `Plans/00-Master-Tracker.md`, then the handoffs of the sections the next one depends on.
+2. Check the code against those documents. If they differ, the code is the truth; correct the documents.
+3. Write the plan and tracker (tasks and subtasks) for the next section only, and agree open questions before building. A plan file is never created without its tracker file (`NN-Name-Plan.md` with `NN-Name-Tracker.md`); update the tracker as work happens.
+4. Keep trackers live so progress is always visible: mark a task 🟡 In progress when you start it, and ✅ Done as soon as it is verified, before starting the next one. Mark ❌ with the reason if it fails or is blocked. Update the section tracker and, when the section status changes, the master tracker. Never leave updates to the end.
+5. Finish each section with a handoff in its tracker (template in the master plan), then update the decision log, later outlines and the master tracker.
+6. When direction changes during a build, update the documents in the same session.
+7. If `Plans/` is missing (fresh clone), use `PRD.md` as the source of truth.
 
 ## Stack
 
 - Next.js 16 (App Router, `src/`, Turbopack), React 19, TypeScript strict
-- Tailwind CSS 4, Radix UI
+- Styling: Radix UI primitives styled with Tailwind CSS 4 and CSS Modules (rules below)
+- Icons: Lucide for UI icons. Use another set (react-icons, Heroicons, Material) only for an icon Lucide lacks, such as a brand logo.
 - Backend inside Next.js: route handlers in `src/app/api/v1/**/route.ts`
 - Better Auth (email and password, admin plugin for roles)
 - PostgreSQL hosted on Supabase, accessed with Drizzle ORM. Do not use the Supabase SDK.
@@ -34,7 +39,18 @@ Custom web-to-print platform (Digital Heroes Level 2 assignment). Requirements: 
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Change the database only through Drizzle migrations.
 - Mobile-first. Every screen works at 320px width without horizontal page scroll.
+- Sidebar: from 1024px it collapses to an icon bar and is never fully hidden; below 1024px it is a drawer from the left.
+- Scrollbars are styled, not browser default.
+- Form pages are centred in their space (single column about 820px, two-column editors about 1240px). Check wide screens (1920px), not only narrow ones.
 - Comment the reason for non-obvious code; the assignment asks for a well-commented codebase.
+
+## Styling
+
+- Radix UI provides behaviour and accessibility; it is styled with Tailwind and CSS Modules.
+- Tailwind utilities for layout, spacing and simple one-off styling.
+- CSS Modules (`Component.module.css`) for component styling with variants, Radix `data-state` selectors or anything that makes a class list hard to read. Use `@reference` to reach Tailwind tokens with `@apply`.
+- Design tokens are defined once in the Tailwind `@theme` block and read as CSS variables. No raw hex values in components.
+- `Design/` is separate: every HTML file there is self-contained, with no external CSS files.
 
 ## Git
 

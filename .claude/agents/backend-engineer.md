@@ -12,3 +12,4 @@ Job: server side. Read `AGENTS.md` and section plan in `Plans/` first.
 - Check current library docs before use of unsure API.
 - Write tests for pricing, payment signature, permissions.
 - Tick tracker only after verify. Report short.
+- Work only current section. End with handoff notes: built, changed, open, affects.

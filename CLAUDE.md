@@ -4,10 +4,24 @@ Shared project instructions live in `AGENTS.md`:
 
 @AGENTS.md
 
+## Status emojis
+
+Use these in the master tracker, section trackers and handoffs. Always write the emoji with its word.
+
+| Emoji | Meaning |
+|---|---|
+| ⚪ | Not planned |
+| 🔵 | Planned |
+| 🟡 | In progress |
+| ✅ | Done and verified |
+| ❌ | Blocked or failed (give the reason) |
+
+All trackers use tables, like `Plans/00-Master-Tracker.md`: one row per task or subtask with ID, name, Status (emoji and word) and notes. No bullet checklists. The handoff stays as a list.
+
 ## Claude Code specifics
 
 - Project subagents are in `.claude/agents/`. Use them only when the user asks for subagents.
-- Commands (available after the scaffold in plan 02):
+- Commands (available after the foundation section):
   - `npm run dev` (Turbopack)
   - `npm run build`
   - `npm run lint`

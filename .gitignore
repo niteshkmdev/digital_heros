@@ -1,0 +1,24 @@
+# Local planning and design prototypes
+Plans/
+Design/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tools, logs, OS
+.vercel/
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db

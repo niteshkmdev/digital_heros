@@ -1,0 +1,44 @@
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  align-content: start;
+}
+.field > * {
+  min-width: 0;
+}
+.label {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  background: var(--color-white);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
+  /* 16px stops iOS zooming into the field */
+  font-size: 16px;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--color-bad);
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-3);
+}
+.error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-bad);
+}
+.error svg {
+  flex: none;
+  margin-top: 2px;
+}

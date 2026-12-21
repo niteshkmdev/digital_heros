@@ -21,10 +21,11 @@ All trackers use tables, like `Plans/00-Master-Tracker.md`: one row per task or 
 ## Claude Code specifics
 
 - Project subagents are in `.claude/agents/`. Use them only when the user asks for subagents.
-- Commands (available after the foundation section):
+- Commands:
   - `npm run dev` (Turbopack)
   - `npm run build`
   - `npm run lint`
-  - `npm run typecheck`
+  - `npm run typecheck` (runs `next typegen` first)
+  - `npm run format`, `npm run format:check`
   - `npm test`
-  - `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`
+  - `npm run db:generate`, `npm run db:migrate`, `npm run db:seed` (added in section 03)

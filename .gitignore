@@ -16,6 +16,12 @@ coverage/
 next-env.d.ts
 *.tsbuildinfo
 
+# Next.js and package managers
+.pnp
+.pnp.*
+*.pem
+npm-debug.log*
+
 # Tools, logs, OS
 .vercel/
 .claude/settings.local.json

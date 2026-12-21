@@ -1,0 +1,9 @@
+# generated, local-only or third-party
+.next/
+node_modules/
+package-lock.json
+Design/
+Plans/
+.claude/
+*.md
+*.pdf

@@ -29,6 +29,8 @@ Plan one section at a time. Do not write plans for later sections in advance.
 
 - All API routes live under `/api/v1/`. Better Auth is mounted at `/api/v1/auth`.
 - Every route validates input with Zod and checks session, role and ownership on the server. Hiding a button is not authorization.
+- Every route handler is wrapped with `handler()` from `src/server/api/handler.ts`: Zod parsing, `{ data }` or `{ error: { code, message, fields } }`, request id. Throw the helpers in `errors.ts` for expected failures.
+- Server code reads environment variables only through `env([...])` in `src/server/env.ts`.
 - Route handlers stay thin. Business logic lives in `src/server/services/`, so a future mobile app can reuse the API.
 - Money is stored as integers in the smallest currency unit (paise). Never use floats for money.
 - Prices are always calculated on the server. Never trust an amount sent by the client.
@@ -48,11 +50,30 @@ Plan one section at a time. Do not write plans for later sections in advance.
 
 - Radix UI provides behaviour and accessibility; it is styled with Tailwind and CSS Modules.
 - Tailwind utilities for layout, spacing and simple one-off styling.
-- CSS Modules (`Component.module.css`) for component styling with variants, Radix `data-state` selectors or anything that makes a class list hard to read. Use `@reference` to reach Tailwind tokens with `@apply`.
-- Design tokens are defined once in the Tailwind `@theme` block and read as CSS variables. No raw hex values in components.
+- CSS Modules (`Component.module.css`) for component styling with variants, Radix `data-state` selectors or anything that makes a class list hard to read. Modules read tokens as CSS variables (`var(--color-magenta)`); no `@apply`.
+- Design tokens are defined once in the Tailwind `@theme` block in `src/app/globals.css`. No raw hex values in components.
+- UI primitives live in `src/components/ui/` (Button, Field, Select, Dialog). Reuse them before writing new controls.
 - `Design/` is separate: every HTML file there is self-contained, with no external CSS files.
 
 ## Git
 
 - Never add attribution lines to commits or pull request descriptions.
 - Commit only when asked.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

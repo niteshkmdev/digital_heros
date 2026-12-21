@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
-import { role } from './access';
+import { bigint, boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, updatedAt } from './enums';
 
 /*
- * Better Auth's core tables (user, session, account, verification) in its expected shape,
- * plus our columns. Section 04 checks them against Better Auth's generator.
- * Ids are text, Better Auth's default.
+ * Better Auth's tables (user, session, account, verification, rateLimit) in its expected
+ * shape, plus our columns. Ids are text; Better Auth fills them with UUIDs.
+ * Roles are static (D16): 'admin' or 'member' (a registered customer). The list lives in
+ * src/server/auth/access.ts; the check below keeps the database in step with it.
  */
 
 export const user = pgTable(
@@ -18,11 +18,8 @@ export const user = pgTable(
     emailVerified: boolean().notNull().default(false),
     image: text(),
     phone: text(),
-    // every new sign-up is a customer (D16); staff are promoted by changing this
-    role: text()
-      .notNull()
-      .default('customer')
-      .references(() => role.key, { onUpdate: 'cascade', onDelete: 'restrict' }),
+    // every new sign-up is a member (customer); admins are promoted with the admin plugin
+    role: text().notNull().default('member'),
     // the first admin; other admins cannot change or remove this account (D17)
     isOwner: boolean().notNull().default(false),
     // disabled accounts: same columns as Better Auth's admin plugin
@@ -38,6 +35,9 @@ export const user = pgTable(
       .on(t.isOwner)
       .where(sql`${t.isOwner}`),
     index('user_role_idx').on(t.role),
+    check('user_role_known', sql`${t.role} in ('admin', 'member')`),
+    // the owner is always an admin, so ownership cannot outlive a demotion
+    check('user_owner_is_admin', sql`not ${t.isOwner} or ${t.role} = 'admin'`),
   ],
 ).enableRLS();
 
@@ -94,3 +94,12 @@ export const verification = pgTable(
   },
   (t) => [index('verification_identifier_idx').on(t.identifier)],
 ).enableRLS();
+
+/** Better Auth's rate limiter, kept in the database so limits hold across serverless instances. */
+export const rateLimit = pgTable('rate_limit', {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  // milliseconds since epoch, as Better Auth writes it
+  lastRequest: bigint({ mode: 'number' }).notNull(),
+}).enableRLS();

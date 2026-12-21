@@ -1,6 +1,5 @@
 // Seed data: the agreed product model (Plans/01-Product-Model.md) in database shape.
 // Money in paise; discounts and multipliers in basis points; lengths in mm.
-import { ALL_PERMISSIONS, type Permission } from '../../access/permissions';
 
 type PriceMode = 'none' | 'unit' | 'area' | 'mult' | 'order';
 export type SeedValue = { code: string; label: string; priceMode?: PriceMode; amount?: number; isDefault?: boolean };
@@ -472,23 +471,3 @@ export const SETTINGS: Record<string, unknown> = {
   delivery: { mode: 'free' }, // D24
   business: { name: 'PressHouse', supportEmail: 'help@example.com', gstin: null, invoiceAddress: '' },
 };
-
-const p = (...perms: Permission[]) => perms;
-export const ROLES: { key: string; name: string; description: string; isSystem: boolean; permissions: Permission[] }[] = [
-  { key: 'admin', name: 'Admin', description: 'Everything in the console', isSystem: true, permissions: ALL_PERMISSIONS },
-  { key: 'customer', name: 'Customer', description: 'Own orders, designs and invoices. No console access.', isSystem: true, permissions: [] },
-  {
-    key: 'production',
-    name: 'Production operator',
-    description: 'Prints and dispatches approved jobs',
-    isSystem: false,
-    permissions: p('dashboard.view', 'jobs.view', 'jobs.edit', 'files.download'),
-  },
-  {
-    key: 'designer',
-    name: 'Designer',
-    description: 'Checks artwork, sends proofs, maintains templates',
-    isSystem: false,
-    permissions: p('dashboard.view', 'jobs.view', 'jobs.edit', 'products.view', 'templates.view', 'templates.create', 'templates.edit', 'templates.delete'),
-  },
-];

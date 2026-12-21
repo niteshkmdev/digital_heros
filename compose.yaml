@@ -1,5 +1,5 @@
-# Local development database only. Start with `npm run db:up`.
-# Production uses the Supabase project's connection strings instead.
+# Local development services only. Start with `npm run db:up`.
+# Production uses the Supabase connection strings and a real SMTP provider instead.
 services:
   db:
     image: postgres:17-alpine
@@ -19,6 +19,16 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # catches every email the app sends; read them at http://localhost:8025
+  mail:
+    image: axllent/mailpit:latest
+    container_name: presshouse-mail
+    ports:
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # web inbox and API
+    environment:
+      MP_MAX_MESSAGES: 500
 
 volumes:
   pgdata:

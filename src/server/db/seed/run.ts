@@ -1,10 +1,11 @@
-// npm run db:seed : loads catalogue, templates, settings and roles. Safe to run again:
+// npm run db:seed : loads catalogue, templates and settings, then the owner and test customer accounts. Safe to run again:
 // rows are matched on their natural keys (slug, code, key) and updated in place.
+import { randomUUID } from 'node:crypto';
+import { hashPassword } from 'better-auth/crypto';
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { connect, type Db } from '../connect';
 import * as t from '../schema';
-import { DIVISIONS, PRODUCTS, ROLES, SETTINGS, SETTINGS_LISTS, TAX_CLASSES, type SeedProduct } from './data';
-import { withImplied } from '../../access/permissions';
+import { DIVISIONS, PRODUCTS, SETTINGS, SETTINGS_LISTS, TAX_CLASSES, type SeedProduct } from './data';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 const excluded = (column: string) => sql.raw(`excluded."${column}"`);
@@ -214,16 +215,6 @@ export async function seed(db: Db) {
     const [defaultTax] = await tx.select().from(t.taxClass).where(eq(t.taxClass.isDefault, true));
     for (const [i, p] of PRODUCTS.entries()) await seedProduct(tx, p, divisions[p.division], defaultTax.id, i);
 
-    for (const r of ROLES) {
-      await tx
-        .insert(t.role)
-        .values({ key: r.key, name: r.name, description: r.description, isSystem: r.isSystem })
-        .onConflictDoUpdate({ target: t.role.key, set: { name: r.name, description: r.description, isSystem: r.isSystem } });
-      const perms = withImplied(r.permissions);
-      await tx.delete(t.rolePermission).where(eq(t.rolePermission.roleKey, r.key));
-      if (perms.length) await tx.insert(t.rolePermission).values(perms.map((permission) => ({ roleKey: r.key, permission })));
-    }
-
     for (const [key, value] of Object.entries(SETTINGS)) {
       // existing settings were possibly changed by an admin, so they are left alone
       await tx.insert(t.setting).values({ key, value }).onConflictDoNothing();
@@ -249,10 +240,56 @@ export async function seed(db: Db) {
       tiers: await count(t.quantityTier),
       templates: await count(t.template),
       placeholders: await count(t.templatePlaceholder),
-      roles: await count(t.role),
-      permissions: await count(t.rolePermission),
     };
   });
+}
+
+export type SeedAccount = { name: string; email: string; password: string; role: 'admin' | 'member' };
+
+/**
+ * Creates the owner and the test customer (section 04). Passwords are hashed with
+ * Better Auth's own function, so these accounts sign in like any other.
+ * Safe to run again: name and role are refreshed, the password is never reset.
+ */
+export async function seedAccounts(db: Db, accounts: SeedAccount[]) {
+  return db.transaction(async (tx) => {
+    const [owner] = await tx.select({ id: t.user.id }).from(t.user).where(eq(t.user.isOwner, true));
+    const out: string[] = [];
+    for (const a of accounts) {
+      const email = a.email.toLowerCase(); // Better Auth stores emails lower-cased
+      const [row] = await tx
+        .insert(t.user)
+        .values({ id: randomUUID(), name: a.name, email, emailVerified: true, role: a.role })
+        .onConflictDoUpdate({ target: t.user.email, set: { name: a.name, role: a.role } })
+        .returning({ id: t.user.id, isOwner: t.user.isOwner });
+      // the first seeded admin becomes the owner, unless ownership already exists (it may have been transferred)
+      if (a.role === 'admin' && !owner && !out.some((x) => x.endsWith('(owner)'))) {
+        await tx.update(t.user).set({ isOwner: true }).where(eq(t.user.id, row.id));
+        row.isOwner = true;
+      }
+      const [credential] = await tx
+        .select({ id: t.account.id })
+        .from(t.account)
+        .where(and(eq(t.account.userId, row.id), eq(t.account.providerId, 'credential')));
+      if (!credential) {
+        // Better Auth's email sign-in looks for providerId 'credential' with accountId = user id
+        await tx.insert(t.account).values({ id: randomUUID(), userId: row.id, accountId: row.id, providerId: 'credential', password: await hashPassword(a.password) });
+      }
+      out.push(`${email} ${a.role}${row.isOwner ? ' (owner)' : ''}`);
+    }
+    return out;
+  });
+}
+
+/** Seed accounts from SEED_* variables; skipped with a note when they are not set. */
+function accountsFromEnv(source: NodeJS.ProcessEnv): SeedAccount[] | string {
+  const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_CUSTOMER_EMAIL, SEED_CUSTOMER_PASSWORD } = source;
+  if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_CUSTOMER_EMAIL || !SEED_CUSTOMER_PASSWORD) return 'SEED_* variables are not set, so no accounts were created.';
+  if (SEED_ADMIN_PASSWORD.length < 10 || SEED_CUSTOMER_PASSWORD.length < 10) return 'SEED_*_PASSWORD must be at least 10 characters, so no accounts were created.';
+  return [
+    { name: 'Shop Owner', email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD, role: 'admin' },
+    { name: 'Test Customer', email: SEED_CUSTOMER_EMAIL, password: SEED_CUSTOMER_PASSWORD, role: 'member' },
+  ];
 }
 
 // run directly: node --env-file=.env --import tsx src/server/db/seed/run.ts
@@ -264,7 +301,12 @@ if (import.meta.url === `file:///${process.argv[1]?.replaceAll('\\', '/')}` || p
   }
   const { db, client } = connect(url, { max: 1 });
   seed(db)
-    .then((counts) => console.log('Seeded:', counts))
+    .then(async (counts) => {
+      console.log('Seeded:', counts);
+      const accounts = accountsFromEnv(process.env);
+      if (typeof accounts === 'string') console.warn(accounts);
+      else console.log('Accounts:', await seedAccounts(db, accounts));
+    })
     .catch((error) => {
       console.error('Seed failed:', error);
       process.exitCode = 1;

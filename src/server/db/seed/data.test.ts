@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPermission, withImplied } from '../../access/permissions';
-import { DIVISIONS, PRODUCTS, ROLES, TAX_CLASSES } from './data';
+import { DIVISIONS, PRODUCTS, TAX_CLASSES } from './data';
 
 const unique = (list: string[]) => new Set(list).size === list.length;
 
@@ -70,17 +69,4 @@ describe('seed data', () => {
     });
   });
 
-  it('has roles with valid permissions and the two system roles', () => {
-    expect(ROLES.filter((r) => r.isSystem).map((r) => r.key)).toEqual(['admin', 'customer']);
-    for (const r of ROLES) for (const p of r.permissions) expect(isPermission(p)).toBe(true);
-  });
-});
-
-describe('permissions', () => {
-  it('grants view whenever create, edit or delete is granted', () => {
-    expect(withImplied(['jobs.edit', 'files.download'])).toEqual(['files.download', 'jobs.edit', 'jobs.view']);
-  });
-  it('rejects unknown permissions', () => {
-    expect(isPermission('jobs.fly')).toBe(false);
-  });
 });

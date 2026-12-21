@@ -8,6 +8,20 @@
       "when": 1797870020945,
       "tag": "0000_reflective_ricochet",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797870841325,
+      "tag": "0001_static_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797870842767,
+      "tag": "0002_rate_limit",
+      "breakpoints": true
     }
   ]
 }

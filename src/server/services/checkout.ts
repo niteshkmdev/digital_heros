@@ -1,5 +1,7 @@
 import 'server-only';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { saveDefaultsIfEmpty } from './account';
+import { getBusiness } from './settings';
 import { finalJobNumbers, type CheckoutInput, type Delivery } from '@/lib/checkout';
 import type { OrderSnapshot } from '@/lib/pricing';
 import { ApiError, badRequest, invalid, notFound } from '@/server/api/errors';
@@ -8,9 +10,10 @@ import { getGateway, requireSimulated, signPayment, verifyPayment, verifyWebhook
 import { renderInvoice, type InvoiceData } from '@/server/print/invoice';
 import { findCart, getCart } from './cart';
 import { createServerFile } from './files';
+import { startJobs } from './jobs';
 import { DOWNLOAD_URL_SECONDS } from '@/lib/files';
 
-const { order, orderItem, payment, paymentEvent, invoice, jobEvent, file, setting } = tables;
+const { order, orderItem, payment, paymentEvent, invoice, jobEvent, file, design } = tables;
 type Actor = { id: string; email: string; name?: string | null };
 
 /* ---------- start: check the cart, price it again, open a gateway order ---------- */
@@ -40,6 +43,8 @@ export async function startCheckout(actor: Actor, input: CheckoutInput) {
       totalPaise: view.totalPaise,
     })
     .where(eq(order.id, cart.id));
+
+  if (input.saveAsDefault) await saveDefaultsIfEmpty(actor, input.delivery, input.gstin);
 
   const gateway = getGateway();
   // reuse a gateway order already open for this exact amount (a double click or a reload)
@@ -147,7 +152,17 @@ export async function markPaid(input: {
     const items = await tx.select().from(orderItem).where(eq(orderItem.orderId, ord.id)).orderBy(asc(orderItem.position));
     const numbers = finalJobNumbers(ord.number, items.length);
     for (const [i, item] of items.entries()) {
-      await tx.update(orderItem).set({ jobNumber: numbers[i], stage: 'order' }).where(eq(orderItem.id, item.id));
+      // freeze the artwork now: later edits or deletion of the saved design must not change what is proofed and printed
+      // (a reordered item already carries its own copy and has no saved design, D75)
+      let artworkScene: unknown = item.artworkScene;
+      if (!artworkScene && item.designId && !item.artworkFileId) {
+        const [d] = await tx.select({ scene: design.scene }).from(design).where(eq(design.id, item.designId));
+        artworkScene = d?.scene ?? null;
+      }
+      await tx
+        .update(orderItem)
+        .set({ jobNumber: numbers[i], stage: 'order', artworkScene: artworkScene as never })
+        .where(eq(orderItem.id, item.id));
       await tx.insert(jobEvent).values({ itemId: item.id, fromStage: 'quote', toStage: 'order', reason: 'Payment received', actorId: ord.customerId });
     }
     await tx.insert(invoice).values({ orderId: ord.id, subtotalPaise: ord.subtotalPaise, taxPaise: ord.taxPaise, totalPaise: ord.totalPaise });
@@ -156,15 +171,16 @@ export async function markPaid(input: {
   if (outcome.result === 'mismatch') console.error('payment does not match its order', { providerOrderId: input.providerOrderId });
   // the PDF is made outside the transaction (it writes to S3); a failure here is repaired on the next read
   if (outcome.orderId) await ensureInvoiceFile(outcome.orderId).catch((error) => console.error('invoice file failed', error));
+  // proof v1 for online designs, or the Artwork stage for supplied files (D67); a failure leaves the job in Order for staff
+  if (outcome.result === 'paid' && outcome.orderId) await startJobs(outcome.orderId).catch((error) => console.error('could not start jobs', error));
   return outcome.result;
 }
 
 /* ---------- invoice ---------- */
 
 async function businessDetails() {
-  const [row] = await db().select().from(setting).where(eq(setting.key, 'business'));
-  const v = (row?.value ?? {}) as { name?: string; supportEmail?: string; gstin?: string | null; invoiceAddress?: string };
-  return { name: v.name ?? 'PressHouse', supportEmail: v.supportEmail ?? '', gstin: v.gstin ?? null, address: v.invoiceAddress ?? '' };
+  const b = await getBusiness();
+  return { name: b.name, supportEmail: b.supportEmail, gstin: b.gstin, address: b.invoiceAddress };
 }
 
 /** Makes the invoice PDF if it does not exist yet. Safe to call again. */
@@ -285,6 +301,7 @@ export async function getOrderByNumber(actor: { id: string }, number: string) {
       return {
         jobNumber: i.jobNumber,
         stage: i.stage,
+        flag: i.flag,
         product: s.product.name,
         size: `${s.size.widthMm} × ${s.size.heightMm} mm`,
         options: s.options.map((o) => ({ label: o.label, answer: o.answer })),

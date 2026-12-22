@@ -1,17 +1,23 @@
 import { Suspense } from 'react';
+import { AccountNav } from '@/components/account/AccountNav';
 import { requireUser } from '@/server/auth/session';
+import styles from '@/styles/modules/pages/account.module.css';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
 
 /**
  * Account pages need a signed-in user (customer or admin). Checked on the server
- * per request. Section 11 adds the dashboard shell around it.
+ * per request; every page checks again for itself. The tabs are the customer dashboard (D77).
  */
 async function AccountGate({ children }: { children: React.ReactNode }) {
   const user = await requireUser('/account');
   return (
     <>
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
-      {children}
+      <main className={styles.page}>
+        <h1 className={styles.title}>Your account</h1>
+        <AccountNav />
+        {children}
+      </main>
     </>
   );
 }

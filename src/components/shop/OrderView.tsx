@@ -1,13 +1,17 @@
 'use client';
 
 import { CheckCircle2, Download } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ReorderButton } from '@/components/account/parts';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { apiCall, ApiClientError } from '@/lib/api-client';
 import { formatMoney } from '@/lib/format';
+import { FLAG_LABELS, STAGE_LABELS, type Flag, type Stage } from '@/lib/jobs';
 import type { getOrderByNumber } from '@/server/services/checkout';
 import styles from '@/styles/modules/pages/commerce.module.css';
 
+const STEPS: Stage[] = ['order', 'artwork', 'proof', 'production', 'completed'];
 type Order = Awaited<ReturnType<typeof getOrderByNumber>>;
 
 /** What the customer sees after paying: the order, its jobs and the invoice. */
@@ -52,9 +56,32 @@ export function OrderView({ number }: { number: string }) {
               <p className={styles.note}>
                 Job {i.jobNumber} · {i.size} · {i.qty} pcs
               </p>
+              <p className={styles.note}>
+                Status: {i.flag === 'none' ? STAGE_LABELS[i.stage as Stage] : FLAG_LABELS[i.flag as Flag]}
+                {i.flag === 'none' && ['proof', 'artwork', 'production', 'completed'].includes(i.stage) && (
+                  <>
+                    {' · '}
+                    <Link href={`/proofs/${i.jobNumber}`}>{i.stage === 'proof' ? 'Check your proof' : 'See proofs'}</Link>
+                  </>
+                )}
+              </p>
+              <ol className={styles.progress} aria-label={`Progress of job ${i.jobNumber}`}>
+                {STEPS.map((step, n) => (
+                  <li
+                    key={step}
+                    aria-current={step === i.stage ? 'step' : undefined}
+                    data-done={n < STEPS.indexOf(i.stage as Stage) || i.stage === 'completed' ? '' : undefined}
+                  >
+                    {STAGE_LABELS[step]}
+                  </li>
+                ))}
+              </ol>
               {i.options.length > 0 && <p className={styles.note}>{i.options.map((o) => `${o.label}: ${o.answer}`).join(' · ')}</p>}
             </div>
-            <p className={styles.price}>{formatMoney(i.totalPaise)}</p>
+            <div className={styles.itemSide}>
+              <p className={styles.price}>{formatMoney(i.totalPaise)}</p>
+              <ReorderButton jobNumber={i.jobNumber} />
+            </div>
           </li>
         ))}
       </ul>
@@ -72,6 +99,9 @@ export function OrderView({ number }: { number: string }) {
             Download invoice {order.invoice.number}
           </Button>
         )}
+        <ButtonLink href="/account/orders" kind="quiet">
+          All orders
+        </ButtonLink>
         <ButtonLink href="/" kind="quiet">
           Keep shopping
         </ButtonLink>

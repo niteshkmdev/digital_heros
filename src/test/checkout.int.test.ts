@@ -7,12 +7,12 @@
  * straight to the database for the one test account this file creates.
  */
 import { existsSync } from 'node:fs';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db, tables } from '@/server/db';
 import { signPayment, signWebhook } from '@/server/payments/gateway';
-import * as storage from '@/server/services/storage';
 import { BASE, Client, type Json } from './client';
+import { deleteOrdersOf } from './shop';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const run = Date.now().toString(36);
@@ -70,33 +70,9 @@ afterAll(async () => {
     await buyer.request(`/api/v1/designs/${id}`, { method: 'DELETE' });
     await stranger.request(`/api/v1/designs/${id}`, { method: 'DELETE' });
   }
+  await deleteOrdersOf([buyerId, strangerId]);
   const d = db();
   const t = tables;
-  const orders = await d
-    .select({ id: t.order.id })
-    .from(t.order)
-    .where(inArray(t.order.customerId, [buyerId, strangerId].filter(Boolean)));
-  const orderIds = orders.map((o) => o.id);
-  if (orderIds.length) {
-    const invoices = await d.select({ fileId: t.invoice.fileId }).from(t.invoice).where(inArray(t.invoice.orderId, orderIds));
-    const fileIds = invoices.flatMap((i) => (i.fileId ? [i.fileId] : []));
-    const items = await d.select({ id: t.orderItem.id }).from(t.orderItem).where(inArray(t.orderItem.orderId, orderIds));
-    if (items.length)
-      await d.delete(t.jobEvent).where(
-        inArray(
-          t.jobEvent.itemId,
-          items.map((i) => i.id),
-        ),
-      );
-    await d.delete(t.invoice).where(inArray(t.invoice.orderId, orderIds));
-    await d.delete(t.payment).where(inArray(t.payment.orderId, orderIds));
-    await d.delete(t.orderItem).where(inArray(t.orderItem.orderId, orderIds));
-    await d.delete(t.order).where(inArray(t.order.id, orderIds));
-    if (fileIds.length) {
-      for (const f of await d.select().from(t.file).where(inArray(t.file.id, fileIds))) await storage.deleteObject(f.objectKey);
-      await d.delete(t.file).where(inArray(t.file.id, fileIds));
-    }
-  }
   await d
     .delete(t.paymentEvent)
     .where(eq(t.paymentEvent.provider, 'razorpay'))
@@ -238,7 +214,7 @@ describe('checkout', () => {
     const o = (await buyer.request(`/api/v1/orders/${number}`)).json.data;
     expect(o).toMatchObject({ number, status: 'paid', totalPaise: cart.totalPaise, delivery: { name: 'Asha Rao', phone: '9876543210', pin: '411001' } });
     expect(o.items).toHaveLength(1);
-    expect(o.items[0]).toMatchObject({ jobNumber: number, stage: 'order', qty: 300, product: 'Race and event numbers' });
+    expect(o.items[0]).toMatchObject({ jobNumber: number, stage: 'proof', qty: 300, product: 'Race and event numbers' });
     expect(o.invoice.number).toMatch(/^INV-\d{4}$/);
     expect(o.invoice.fileId).toBeTruthy();
   });

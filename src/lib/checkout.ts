@@ -41,6 +41,8 @@ export const CheckoutSchema = z.object({
     .transform((v) => v || null),
   /** the total the customer saw; if prices moved the server answers price_changed (D60) */
   expectedTotalPaise: z.number().int().min(0),
+  /** remember these details for next time; only used when nothing is saved yet (D76) */
+  saveAsDefault: z.boolean().optional(),
 });
 export type CheckoutInput = z.infer<typeof CheckoutSchema>;
 

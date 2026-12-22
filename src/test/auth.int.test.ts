@@ -94,7 +94,7 @@ describe('customer sign-up, verification and reset', () => {
     // shown and none of the console page's own content reaches the browser
     const page = await member.request('/admin');
     expect(page.text).toContain('NEXT_HTTP_ERROR_FALLBACK;403');
-    expect(page.text).not.toContain('Jobs, products');
+    expect(page.text).not.toContain('What needs a person today');
     expect((await member.post('/api/v1/admin/users/invite', { email: 'x@presshouse.test', name: 'X' })).status).toBe(403);
     expect((await member.request('/api/v1/auth/admin/list-users')).status).toBe(403);
     expect((await member.post('/api/v1/admin/owner/transfer', { userId: ids.member })).status).toBe(403);
@@ -134,7 +134,7 @@ describe('staff invite and owner protection', () => {
     expect(signIn.json.user.role).toBe('admin');
     const page = await staff.request('/admin');
     expect(page.status).toBe(200);
-    expect(page.text).toContain('Jobs, products');
+    expect(page.text).toContain('What needs a person today');
     expect(page.text).not.toContain('NEXT_HTTP_ERROR_FALLBACK;403');
   });
 

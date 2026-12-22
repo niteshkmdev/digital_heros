@@ -60,7 +60,10 @@ describe('checkUpload', () => {
 
 describe('policy', () => {
   it('never lets a browser start an upload for system-made files', () => {
-    for (const purpose of ['proof', 'invoice', 'output'] as const) expect(UPLOADABLE_PURPOSES).not.toContain(purpose);
+    for (const purpose of ['invoice', 'output'] as const) expect(UPLOADABLE_PURPOSES).not.toContain(purpose);
+  });
+  it('lets only staff upload proofs, and then the customer may fetch them', () => {
+    expect(FILE_POLICY.proof).toMatchObject({ upload: 'admin', download: 'owner' });
   });
   it('keeps production files admin-only', () => {
     expect(FILE_POLICY.output.download).toBe('admin');

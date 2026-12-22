@@ -84,6 +84,8 @@ export const orderItem = pgTable(
     productVersion: integer().notNull(),
     config: jsonb().notNull(),
     designId: uuid().references(() => design.id, { onDelete: 'set null' }),
+    // the artwork exactly as it was when paid (copied from the design), so later edits or deletion never change what is proofed and printed
+    artworkScene: jsonb(),
     artworkFileId: uuid().references(() => file.id, { onDelete: 'set null' }),
     csvFileId: uuid().references(() => file.id, { onDelete: 'set null' }),
     qty: integer().notNull(),

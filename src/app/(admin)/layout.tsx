@@ -1,14 +1,14 @@
 import { Suspense } from 'react';
+import { AdminShell } from '@/components/admin/AdminShell';
 import { requireAdmin } from '@/server/auth/session';
 
 /**
  * Every console page is for admins only. The check runs on the server for each
  * request; the proxy redirect in front of it is only a shortcut.
- * Section 12 replaces the plain wrapper with the console shell.
  */
 async function AdminGate({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
-  return children;
+  const user = await requireAdmin();
+  return <AdminShell user={{ name: user.name, role: user.role ?? '' }}>{children}</AdminShell>;
 }
 
 export default function AdminLayout({ children }: LayoutProps<'/'>) {

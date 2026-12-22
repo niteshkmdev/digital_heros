@@ -7,8 +7,8 @@ import { loadFontsFor } from '@/lib/design/font-loader';
 import { SceneSchema, type Scene } from '@/lib/design/scene';
 import { buildSvg } from '@/lib/design/svg';
 import { extensionOf } from '@/lib/files';
-import { designRef, outputFileName, runBaseName } from '@/lib/print/naming';
-import { badRequest, invalid, notFound } from '@/server/api/errors';
+import { outputFileName, runBaseName } from '@/lib/print/naming';
+import { ApiError, badRequest, invalid, notFound } from '@/server/api/errors';
 import { db, tables } from '@/server/db';
 import { pictureHref, renderPdf, renderPng, registerServerFonts } from '@/server/print/render';
 import { loadForPricing } from './catalogue';
@@ -16,7 +16,7 @@ import { createServerFile } from './files';
 import * as storage from './storage';
 import { DOWNLOAD_URL_SECONDS } from '@/lib/files';
 
-const { outputRun, outputItem, design, file } = tables;
+const { outputRun, outputItem, order, orderItem, file } = tables;
 
 /** Rows made per `process` call (D54). Small enough that one call stays well inside a function time limit. */
 export const CHUNK_SIZE = 25;
@@ -26,9 +26,9 @@ const MAX_ITEMS_LISTED = 200;
 
 export const FORMATS = ['pdf', 'png'] as const;
 export const StartRunSchema = z.object({
-  designId: z.uuid(),
+  /** the paid job (order item) to make production files for */
+  itemId: z.uuid(),
   formats: z.array(z.enum(FORMATS)).min(1).max(2).optional(),
-  csvFileId: z.uuid().nullable().optional(),
 });
 export type StartRun = z.infer<typeof StartRunSchema>;
 
@@ -36,7 +36,7 @@ type Actor = { id: string };
 
 /* ---------- reading what a run needs ---------- */
 
-async function readCsv(fileId: string): Promise<CsvData> {
+export async function readCsv(fileId: string): Promise<CsvData> {
   const [row] = await db().select().from(file).where(eq(file.id, fileId));
   if (!row || row.status !== 'ready' || row.purpose !== 'csv') throw invalid({ csvFileId: ['That list was not found or is not finished uploading.'] });
   const text = new TextDecoder().decode(await storage.readObject(row.objectKey));
@@ -44,7 +44,7 @@ async function readCsv(fileId: string): Promise<CsvData> {
 }
 
 /** Pictures the scene uses, as data links at the output size (D53). */
-async function loadPictures(scene: Scene, dpi: number): Promise<Map<string, string>> {
+export async function loadPictures(scene: Scene, dpi: number): Promise<Map<string, string>> {
   const ids = new Set<string>();
   for (const e of scene.elements) if (e.kind === 'image' && e.fileId) ids.add(e.fileId);
   if ('fileId' in scene.background) ids.add(scene.background.fileId);
@@ -69,24 +69,29 @@ async function loadPictures(scene: Scene, dpi: number): Promise<Map<string, stri
 /* ---------- start a run ---------- */
 
 export async function startRun(actor: Actor, input: StartRun) {
-  const [d] = await db().select().from(design).where(eq(design.id, input.designId));
-  if (!d) throw notFound('That design was not found.');
-  if (d.artworkFileId)
-    throw badRequest('This design is finished artwork uploaded by the customer. It is printed as supplied, so there is nothing to render.', 'artwork_supplied');
-  const scene = SceneSchema.parse(d.scene);
-  const prod = await loadForPricing({ id: d.productId }, { allowDraft: true });
+  const [row] = await db()
+    .select({ item: orderItem, status: order.status })
+    .from(orderItem)
+    .innerJoin(order, eq(orderItem.orderId, order.id))
+    .where(eq(orderItem.id, input.itemId));
+  if (!row || row.status === 'quote') throw notFound('That job was not found.');
+  const item = row.item;
+  if (item.artworkFileId || !item.artworkScene)
+    throw badRequest(
+      'This job is finished artwork uploaded by the customer. It is printed as supplied, so there is nothing to render. Download the file from the job.',
+      'artwork_supplied',
+    );
+  // the approval gate (PRD section 8, D72): production files unlock only after an approved proof
+  if (!item.approvedProofId)
+    throw new ApiError(403, 'proof_not_approved', 'Production files unlock when the customer approves the proof (or staff record a forced approval).');
+  if (item.flag === 'cancelled') throw badRequest('This job was cancelled.', 'job_cancelled');
+  const scene = SceneSchema.parse(item.artworkScene);
+  const prod = await loadForPricing({ id: item.productId }, { allowDraft: true });
 
   // a list is optional; without one the run makes one file set
-  let csvFileId = input.csvFileId ?? null;
-  if (!csvFileId) {
-    const options = ((d.selection as { options?: Record<string, unknown> }).options ?? {}) as Record<string, unknown>;
-    const fileOption = prod.doc.options.find((o) => o.type === 'file');
-    const chosen = fileOption ? options[fileOption.key] : null;
-    if (typeof chosen === 'string' && z.uuid().safeParse(chosen).success) csvFileId = chosen;
-  }
+  const csvFileId = item.csvFileId;
   let csv: CsvData | null = null;
   if (csvFileId) {
-    if (!prod.doc.print.routeCsv) throw badRequest('This product does not take a list of rows.');
     csv = await readCsv(csvFileId);
     if (csv.rows.length === 0) throw invalid({ csvFileId: ['The list has no rows.'] });
     // every linked text must have its column, or every row would print the typed text
@@ -98,9 +103,11 @@ export async function startRun(actor: Actor, input: StartRun) {
   const [run] = await db()
     .insert(outputRun)
     .values({
-      designId: d.id,
+      designId: item.designId,
+      itemId: item.id,
       createdBy: actor.id,
-      ref: designRef(d.id),
+      // files are named from the job number: PH-2041_Numbers_20260307_Output (D56)
+      ref: item.jobNumber,
       productSlug: prod.doc.slug,
       formats,
       dpi: prod.doc.print.dpi,

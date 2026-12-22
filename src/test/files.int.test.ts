@@ -81,10 +81,14 @@ describe('who can start an upload', () => {
   });
 
   it('refuses purposes only the system uses', async () => {
-    for (const purpose of ['output', 'proof', 'invoice']) {
+    for (const purpose of ['output', 'invoice']) {
       const res = await owner.post('/api/v1/files', { purpose, fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 10 });
       expect(res.status, purpose).toBe(422); // not even a choice the route accepts
     }
+  });
+
+  it('keeps proof uploads to staff', async () => {
+    expect((await start(alice, 'p.png', PNG.byteLength, 'proof', 'image/png')).status).toBe(403);
   });
 
   it('keeps template backgrounds to admins', async () => {

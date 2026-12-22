@@ -28,7 +28,19 @@ The online designer draws text as outlines from eight bundled fonts, so what the
 
 ## Print files
 
-Staff make print files from a saved design at `/api/v1/admin/outputs`: a vector PDF and a PNG at the product's dpi, both with bleed. A CSV list makes one file set per row, worked off 25 rows at a time (call `process` until nothing is pending). Rows whose text does not fit, or that need letters the font lacks, are still made and flagged. Files are named `Ref_ProductType_Date_Output` and downloaded one by one or as a ZIP.
+Staff make print files from a paid job whose proof the customer approved, at `/api/v1/admin/outputs` (body `{ itemId }`): a vector PDF and a PNG at the product's dpi, both with bleed. A CSV list makes one file set per row, worked off 25 rows at a time (call `process` until nothing is pending). Rows whose text does not fit, or that need letters the font lacks, are still made and flagged. Files are named `Ref_ProductType_Date_Output` and downloaded one by one or as a ZIP.
+
+## Jobs and proofs
+
+Every paid item is a job that moves Order, Artwork, Proof, Production, Completed. A paid online design gets an automatic proof sheet (CSV jobs show up to six sample rows); supplied artwork waits for a staff proof. The customer approves or asks for changes at `/proofs/{jobNumber}`; approval unlocks production files. Staff drive jobs through `/api/v1/admin/jobs`; moves outside the normal path need a reason and are logged.
+
+## Customer area
+
+`/account` has tabs for the overview (status, proofs waiting, latest jobs), orders, saved designs, invoices and profile. Reorder on a job puts it back in the cart as a new job priced today, using the artwork frozen when it was paid, so it works even after the saved design is deleted. Saved name, address and GSTIN prefill checkout.
+
+## Admin console
+
+`/admin` is a sidebar console for staff. The dashboard shows jobs by stage, jobs on hold, jobs waiting on staff and approved jobs ready to print. Jobs has a table and a drag-and-drop board with filters; a forced move, hold or cancel asks for a reason. The job page handles proofs and print files. Users, settings (divisions, lists, tax classes, business details), reports (with a Xero CSV) and a staff profile are included. Products and templates have full tabbed editors with a live price tester and a live preview drawn by the same renderer as the designer and the print engine. There is no Roles page: roles are Admin and Customer.
 
 ## Payments
 

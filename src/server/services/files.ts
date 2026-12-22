@@ -51,8 +51,8 @@ export function objectKeyFor(input: { purpose: FilePurpose; ownerId: string | nu
 export function assertCanUpload(purpose: FilePurpose, actor: Actor) {
   const rule = FILE_POLICY[purpose].upload;
   if (rule === 'server') throw forbidden('That kind of file is made by the system, not uploaded.');
-  // template backgrounds belong to the admin console
-  if (rule === 'admin' && !can(actor.role, { template: ['update'] })) throw forbidden();
+  // template backgrounds belong to the template editor, proofs to people who work on jobs
+  if (rule === 'admin' && !can(actor.role, purpose === 'proof' ? { job: ['update'] } : { template: ['update'] })) throw forbidden();
 }
 
 /**

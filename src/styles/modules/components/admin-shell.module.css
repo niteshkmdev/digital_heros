@@ -1,0 +1,177 @@
+/* Console frame (D81). Below 1024px: top bar and a drawer. From 1024px: an icon bar that opens on hover or focus. */
+.frame {
+  min-height: 100dvh;
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-white);
+}
+.topUser {
+  margin-left: auto;
+  max-width: 40vw;
+  overflow: hidden;
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menuButton,
+.closeButton {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(23 30 47 / 0.55);
+}
+.side {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(280px, 86vw);
+  background: var(--color-white);
+  border-right: 1px solid var(--color-line);
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+.sideOpen {
+  transform: none;
+}
+.sideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 12px;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+.group {
+  display: grid;
+  gap: 2px;
+  margin-top: 10px;
+}
+.groupTitle {
+  margin: 0 0 2px;
+  padding: 0 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link svg {
+  flex: none;
+}
+.link:hover {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+}
+.link[aria-current='page'] {
+  background: var(--color-magenta-tint);
+  color: var(--color-magenta-dark);
+}
+.foot {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-top: 1px solid var(--color-line);
+}
+.content {
+  min-width: 0;
+}
+.closeButton {
+  display: grid;
+}
+
+@media (min-width: 1024px) {
+  .top,
+  .closeButton,
+  .scrim {
+    display: none;
+  }
+  .side {
+    width: 64px;
+    transform: none;
+    overflow: hidden;
+    transition: width 0.15s ease;
+  }
+  /* labels show when the bar is hovered or holds focus, so keyboard users get them too */
+  .side:hover,
+  .side:focus-within {
+    width: 232px;
+    box-shadow: 0 8px 24px rgb(23 30 47 / 0.12);
+  }
+  .label,
+  .groupTitle {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.1s ease;
+  }
+  .side:hover .label,
+  .side:focus-within .label,
+  .side:hover .groupTitle,
+  .side:focus-within .groupTitle {
+    opacity: 1;
+  }
+  .sideHead {
+    padding-left: 18px;
+    overflow: hidden;
+  }
+  .sideHead a span {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.1s ease;
+  }
+  .side:hover .sideHead a span,
+  .side:focus-within .sideHead a span {
+    opacity: 1;
+  }
+  .link {
+    padding-left: 12px;
+  }
+  .content {
+    padding-left: 64px;
+  }
+}

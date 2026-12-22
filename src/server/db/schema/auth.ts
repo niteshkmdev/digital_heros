@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { createdAt, updatedAt } from './enums';
 
 /*
@@ -102,4 +102,18 @@ export const rateLimit = pgTable('rate_limit', {
   count: integer().notNull(),
   // milliseconds since epoch, as Better Auth writes it
   lastRequest: bigint({ mode: 'number' }).notNull(),
+}).enableRLS();
+
+/**
+ * A customer's saved defaults for checkout (D76): where to deliver and the GSTIN for invoices.
+ * Kept apart from `user`, which belongs to Better Auth. Rows are made on first save.
+ */
+export const customerProfile = pgTable('customer_profile', {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  // name, phone, address, city, state, PIN code (same shape as an order's delivery)
+  delivery: jsonb(),
+  gstin: text(),
+  updatedAt: updatedAt(),
 }).enableRLS();

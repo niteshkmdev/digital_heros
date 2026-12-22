@@ -1,0 +1,144 @@
+/* Proof review page (section 10). Mobile first: one column; image beside the log from 900px. */
+.page {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.title {
+  margin: 0 0 4px;
+  font-family: var(--font-head);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+.sub {
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
+  color: var(--color-ink-2);
+}
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+}
+.alert {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-bad);
+}
+.layout {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.stage {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-cyan-tint);
+  color: var(--color-cyan);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.flag {
+  background: var(--color-bad-tint);
+  color: var(--color-bad);
+}
+.sheet {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--color-sheet);
+  border-radius: var(--radius-control);
+}
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+.panelTitle {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.log {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.log li {
+  display: grid;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 3px solid var(--color-line);
+  font-size: 0.875rem;
+}
+.log strong {
+  font-weight: 600;
+}
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.version {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.version[aria-pressed='true'] {
+  border-color: var(--color-magenta);
+  background: var(--color-magenta-tint);
+  font-weight: 600;
+}
+.textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 8px 11px;
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  /* 16px stops iOS zooming into the field */
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+.label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+}

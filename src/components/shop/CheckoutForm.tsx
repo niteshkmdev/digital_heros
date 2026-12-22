@@ -19,6 +19,7 @@ type RazorpayWindow = Window & { Razorpay?: new (options: Record<string, unknown
 
 const empty = { name: '', phone: '', address: '', city: '', state: '', pin: '', gstin: '' };
 type Form = typeof empty;
+type Profile = { name: string; phone: string; delivery: Omit<Form, 'gstin'> | null; gstin: string | null };
 
 function loadCheckoutScript(): Promise<void> {
   if ((window as RazorpayWindow).Razorpay) return Promise.resolve();
@@ -40,11 +41,25 @@ export function CheckoutForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [stand, setStand] = useState<Started | null>(null);
+  // details saved in the account (D76); the "save" box only shows when nothing is saved yet
+  const [canSave, setCanSave] = useState(false);
+  const [save, setSave] = useState(true);
 
   useEffect(() => {
     apiCall<CartView>('/api/v1/cart')
       .then(setCart)
       .catch(() => setMessage('We could not load your cart.'));
+    apiCall<Profile>('/api/v1/account/profile')
+      .then((p) => {
+        if (!p.delivery) {
+          setCanSave(true);
+          setForm((f) => ({ ...f, name: f.name || p.name, phone: f.phone || p.phone }));
+          return;
+        }
+        // do not overwrite anything the customer has already started typing
+        setForm((f) => (f.name || f.address ? f : { ...p.delivery!, gstin: p.gstin ?? '' }));
+      })
+      .catch(() => undefined);
   }, []);
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -80,6 +95,7 @@ export function CheckoutForm() {
           delivery: { name: form.name, phone: form.phone, address: form.address, city: form.city, state: form.state, pin: form.pin },
           gstin: form.gstin,
           expectedTotalPaise: cart.totalPaise,
+          ...(canSave && save ? { saveAsDefault: true } : {}),
         },
       });
       if (started.gateway.mode === 'simulated') {
@@ -177,6 +193,12 @@ export function CheckoutForm() {
         </div>
         <Field label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={form.pin} onChange={set('pin')} error={errors.pin} />
         <Field label="GSTIN (optional)" value={form.gstin} onChange={set('gstin')} error={errors.gstin} hint="Add it if you want it on the invoice." />
+        {canSave && (
+          <label className={styles.check}>
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+            Save these details for next time
+          </label>
+        )}
         {message && (
           <p className={styles.alert} role="alert">
             {message}

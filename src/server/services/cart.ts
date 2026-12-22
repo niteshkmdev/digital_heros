@@ -74,7 +74,7 @@ async function voidOpenPayments(tx: Tx, orderId: string) {
 type Priced = { snapshot: OrderSnapshot; unitPaise: number; subtotalPaise: number; taxPaise: number; totalPaise: number; qty: number };
 
 /** Prices a selection from fresh data; null with a reason when it can no longer be sold. */
-async function priceFresh(productId: string, selection: Selection): Promise<{ priced: Priced } | { problem: string }> {
+export async function priceFresh(productId: string, selection: Selection): Promise<{ priced: Priced } | { problem: string }> {
   let loaded;
   try {
     loaded = await loadForPricing({ id: productId });
@@ -123,32 +123,108 @@ export async function addItem(actor: Actor, input: z.infer<typeof AddItemSchema>
     if (f && f.ownerId === actor.id && f.status === 'ready' && f.purpose === 'csv' && print.routeCsv) csvFileId = f.id;
   }
 
+  await placeItem(actor, {
+    productId: d.productId,
+    productVersion: loaded.version,
+    priced: fresh.priced,
+    designId: d.id,
+    artworkFileId: d.artworkFileId,
+    artworkScene: null, // frozen at payment from the saved design
+    csvFileId,
+  });
+  // read after the transaction has committed
+  return getCart(actor);
+}
+
+type Placement = {
+  productId: string;
+  productVersion: number;
+  priced: Priced;
+  designId: string | null;
+  artworkFileId: string | null;
+  artworkScene: unknown;
+  csvFileId: string | null;
+};
+
+/** Puts one priced item into the customer's cart and totals it. Shared by "add a design" and "reorder a job". */
+async function placeItem(actor: Actor, p: Placement) {
   const cart = await ensureCart(actor);
   await db().transaction(async (tx) => {
     const items = await tx.select({ position: orderItem.position }).from(orderItem).where(eq(orderItem.orderId, cart.id));
     if (items.length >= MAX_CART_ITEMS) throw badRequest(`A cart holds up to ${MAX_CART_ITEMS} items. Check out first, then order the rest.`, 'cart_full');
     const position = Math.max(0, ...items.map((i) => i.position)) + 1;
-    const p = fresh.priced;
     await tx.insert(orderItem).values({
       orderId: cart.id,
       position,
       jobNumber: provisionalJobNumber(cart.number, position),
-      productId: d.productId,
-      productVersion: loaded.version,
-      config: p.snapshot,
-      designId: d.id,
-      artworkFileId: d.artworkFileId,
-      csvFileId,
-      qty: p.qty,
-      unitPaise: p.unitPaise,
-      subtotalPaise: p.subtotalPaise,
-      taxPaise: p.taxPaise,
-      totalPaise: p.totalPaise,
+      productId: p.productId,
+      productVersion: p.productVersion,
+      config: p.priced.snapshot,
+      designId: p.designId,
+      artworkFileId: p.artworkFileId,
+      artworkScene: p.artworkScene as never,
+      csvFileId: p.csvFileId,
+      qty: p.priced.qty,
+      unitPaise: p.priced.unitPaise,
+      subtotalPaise: p.priced.subtotalPaise,
+      taxPaise: p.priced.taxPaise,
+      totalPaise: p.priced.totalPaise,
     });
     await recalc(tx, cart.id);
     await voidOpenPayments(tx, cart.id);
   });
-  // read after the transaction has committed
+}
+
+/**
+ * One-click reorder (D75): the job as it was paid goes into the cart again, priced today. It copies the frozen artwork
+ * (or the supplied file) and the list, so deleting or editing the saved design changes nothing. It is a new job and
+ * gets its own proof; nothing of the old approval is carried over.
+ */
+export async function reorderJob(actor: Actor, jobNumber: string) {
+  const [row] = await db()
+    .select({ item: orderItem, o: order })
+    .from(orderItem)
+    .innerJoin(order, eq(orderItem.orderId, order.id))
+    .where(and(eq(orderItem.jobNumber, jobNumber), eq(order.customerId, actor.id)));
+  // someone else's job looks like one that does not exist; a cart line is not a past job
+  if (!row || row.o.status === 'quote') throw notFound('That job was not found.');
+  const { item } = row;
+
+  let scene: unknown = item.artworkScene;
+  if (!scene && !item.artworkFileId && item.designId) {
+    // jobs paid before artwork was frozen: fall back to the saved design if it still exists
+    const [d] = await db().select({ scene: design.scene }).from(design).where(eq(design.id, item.designId));
+    scene = d?.scene ?? null;
+  }
+  if (!scene && !item.artworkFileId) throw badRequest('This job has no artwork to reorder. Start a new design instead.', 'nothing_to_reorder');
+
+  const selection = selectionFromSnapshot(item.config as OrderSnapshot);
+  const fresh = await priceFresh(item.productId, selection);
+  if ('problem' in fresh) throw invalid({ job: [fresh.problem] }, 'This job can no longer be ordered as it was. Open the product and choose again.');
+  const loaded = await loadForPricing({ id: item.productId });
+
+  // a list file must still be there and still be this customer's
+  let csvFileId: string | null = null;
+  if (item.csvFileId) {
+    const [f] = await db().select().from(file).where(eq(file.id, item.csvFileId));
+    if (f && f.ownerId === actor.id && f.status === 'ready') csvFileId = f.id;
+    else throw invalid({ job: ['The list of names for this job is no longer available. Upload it again in the designer.'] });
+  }
+  if (item.artworkFileId) {
+    const [f] = await db().select().from(file).where(eq(file.id, item.artworkFileId));
+    if (!f || f.ownerId !== actor.id || f.status !== 'ready')
+      throw invalid({ job: ['The artwork file for this job is no longer available. Upload it again.'] });
+  }
+
+  await placeItem(actor, {
+    productId: item.productId,
+    productVersion: loaded.version,
+    priced: fresh.priced,
+    designId: null,
+    artworkFileId: item.artworkFileId,
+    artworkScene: item.artworkFileId ? null : scene,
+    csvFileId,
+  });
   return getCart(actor);
 }
 

@@ -51,8 +51,12 @@ describe('assertCanUpload', () => {
     expect(status(() => assertCanUpload('template_background', alice))).toBe(403);
     expect(status(() => assertCanUpload('template_background', admin))).toBe(200);
   });
+  it('keeps proof uploads to staff', () => {
+    expect(status(() => assertCanUpload('proof', alice))).toBe(403);
+    expect(status(() => assertCanUpload('proof', admin))).toBe(200);
+  });
   it('refuses uploads of files only the system makes, even for admins', () => {
-    for (const purpose of ['proof', 'invoice', 'output'] as const) expect(status(() => assertCanUpload(purpose, admin))).toBe(403);
+    for (const purpose of ['invoice', 'output'] as const) expect(status(() => assertCanUpload(purpose, admin))).toBe(403);
   });
 });
 

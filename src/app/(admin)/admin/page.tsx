@@ -1,19 +1,34 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Suspense } from 'react';
+import { DashboardView } from '@/components/admin/DashboardView';
 import { requireAdmin } from '@/server/auth/session';
+import styles from '@/styles/modules/pages/admin.module.css';
 
-export const metadata: Metadata = { title: 'Admin console' };
+export const metadata: Metadata = { title: 'Dashboard' };
 
-// Placeholder; section 12 builds the console.
-export default async function AdminHome() {
+async function Gate() {
   // Every console page checks for itself: Next renders a page in parallel with its layout,
   // so the layout's check alone would still send this page's content to the browser.
   await requireAdmin();
   return (
-    <main className="mx-auto grid max-w-3xl gap-4 px-4 py-12">
-      <h1 className="m-0 text-3xl">Admin console</h1>
-      <p className="text-ink-2">Jobs, products, templates, users and reports will appear here.</p>
-      <Link href="/">Back to the shop</Link>
+    <>
+      <div className={styles.head}>
+        <div>
+          <h1 className={styles.title}>Dashboard</h1>
+          <p className={styles.sub}>What needs a person today.</p>
+        </div>
+      </div>
+      <DashboardView />
+    </>
+  );
+}
+
+export default function AdminHome() {
+  return (
+    <main className={styles.page}>
+      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+        <Gate />
+      </Suspense>
     </main>
   );
 }

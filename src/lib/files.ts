@@ -42,7 +42,8 @@ export const FILE_POLICY = {
   csv: { label: 'Data file', types: ['csv'], maxBytes: 5 * MB, upload: 'signedIn', download: 'owner' },
   avatar: { label: 'Profile photo', types: ['png', 'jpg', 'webp'], maxBytes: 2 * MB, upload: 'signedIn', download: 'owner' },
   template_background: { label: 'Template background', types: ['svg', 'png', 'jpg', 'webp'], maxBytes: 10 * MB, upload: 'admin', download: 'signedIn' },
-  proof: { label: 'Proof', types: ['pdf', 'png', 'jpg'], maxBytes: 50 * MB, upload: 'server', download: 'owner' },
+  // made by the system (automatic proofs) or uploaded by staff, then handed to the customer (section 10)
+  proof: { label: 'Proof', types: ['pdf', 'png', 'jpg'], maxBytes: 50 * MB, upload: 'admin', download: 'owner' },
   invoice: { label: 'Invoice', types: ['pdf'], maxBytes: 10 * MB, upload: 'server', download: 'owner' },
   // production files: customers never receive these (PRD)
   output: { label: 'Production file', types: ['pdf', 'png', 'svg'], maxBytes: 100 * MB, upload: 'server', download: 'admin' },

@@ -2,6 +2,7 @@ import { index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'd
 import { user } from './auth';
 import { createdAt, id, updatedAt } from './enums';
 import { design } from './designs';
+import { orderItem } from './orders';
 import { file } from './files';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
@@ -18,6 +19,8 @@ export const outputRun = pgTable(
     id: id(),
     // the design can be deleted later; the run and its files stay
     designId: uuid().references(() => design.id, { onDelete: 'set null' }),
+    // the job this run makes files for; runs are only allowed once its proof is approved (D72)
+    itemId: uuid().references(() => orderItem.id, { onDelete: 'set null' }),
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     // names the outputs: the first 8 characters of the design id now, the order and job number from section 10
     ref: text().notNull(),
@@ -30,7 +33,7 @@ export const outputRun = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('output_run_design_idx').on(t.designId)],
+  (t) => [index('output_run_design_idx').on(t.designId), index('output_run_item_idx').on(t.itemId)],
 ).enableRLS();
 
 export const outputItem = pgTable(

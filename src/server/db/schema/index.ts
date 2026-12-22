@@ -8,3 +8,4 @@ export * from './files';
 export * from './designs';
 export * from './orders';
 export * from './proofs';
+export * from './outputs';

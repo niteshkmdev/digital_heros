@@ -29,9 +29,10 @@ const schema = {
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   // optional: only S3-compatible providers need an endpoint
   S3_ENDPOINT: z.union([z.url(), z.literal('')]).optional(),
-  RAZORPAY_KEY_ID: z.string().min(1),
-  RAZORPAY_KEY_SECRET: z.string().min(1),
-  RAZORPAY_WEBHOOK_SECRET: z.string().min(1),
+  // all three blank means the local stand-in gateway, outside production only (D62)
+  RAZORPAY_KEY_ID: z.string(),
+  RAZORPAY_KEY_SECRET: z.string(),
+  RAZORPAY_WEBHOOK_SECRET: z.string(),
   INTERNAL_JOB_SECRET: secret,
   SEED_ADMIN_EMAIL: z.email(),
   SEED_ADMIN_PASSWORD: z.string().min(10),
@@ -40,7 +41,7 @@ const schema = {
 } as const;
 
 // variables where an empty value is allowed and means "not used"
-const OPTIONAL = new Set<string>(['S3_ENDPOINT', 'SMTP_USER', 'SMTP_PASSWORD']);
+const OPTIONAL = new Set<string>(['S3_ENDPOINT', 'SMTP_USER', 'SMTP_PASSWORD', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET']);
 
 export type EnvKey = keyof typeof schema;
 export type Env<K extends EnvKey> = { [P in K]: z.infer<(typeof schema)[P]> };

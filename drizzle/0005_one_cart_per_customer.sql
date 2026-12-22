@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "order_one_cart" ON "order" USING btree ("customer_id") WHERE "order"."status" = 'quote';

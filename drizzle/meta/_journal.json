@@ -29,6 +29,20 @@
       "when": 1797920559061,
       "tag": "0003_design_artwork",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797923190169,
+      "tag": "0004_print_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797924876948,
+      "tag": "0005_one_cart_per_customer",
+      "breakpoints": true
     }
   ]
 }

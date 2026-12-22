@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // the print engine reads the font files from public/fonts on the server; on Vercel they must be
+  // packed into the functions that need them (D58)
+  outputFileTracingIncludes: { '/api/v1/admin/outputs/**': ['./public/fonts/**/*'] },
+  // pdfkit loads its own data files at run time, so it stays outside the bundle
+  serverExternalPackages: ['pdfkit', 'svg-to-pdfkit', 'sharp'],
   experimental: {
     // forbidden() and unauthorized() for pages that need a role (section 04)
     authInterrupts: true,

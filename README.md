@@ -26,6 +26,14 @@ The online designer draws text as outlines from eight bundled fonts, so what the
 - **Accounts:** visitors can design and keep a draft in the browser; adding a logo, uploading files and saving need an account.
 - **Fonts:** files live in `public/fonts/` (made by `npm run fonts:sync`), licences in `public/fonts/licenses/`.
 
+## Print files
+
+Staff make print files from a saved design at `/api/v1/admin/outputs`: a vector PDF and a PNG at the product's dpi, both with bleed. A CSV list makes one file set per row, worked off 25 rows at a time (call `process` until nothing is pending). Rows whose text does not fit, or that need letters the font lacks, are still made and flagged. Files are named `Ref_ProductType_Date_Output` and downloaded one by one or as a ZIP.
+
+## Payments
+
+Checkout uses Razorpay. With the three `RAZORPAY_*` variables blank, a local stand-in gateway with the same signature rules runs the whole purchase on a development machine (a "Test payment" window replaces Razorpay's). It refuses to run in production. For real test payments set the keys and register the webhook `POST /api/v1/webhooks/razorpay` for `payment.captured`, `order.paid` and `payment.failed`.
+
 ## Cache note
 
 Catalogue pages are cached. After `npm run db:seed` restart `npm run dev`, because seeding writes to the database directly and cannot clear a running server's cache.

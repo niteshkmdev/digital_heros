@@ -1,12 +1,13 @@
 'use client';
 
-import { Copy, Eye, FileUp, Grid3x3, ImagePlus, Redo2, Save, TriangleAlert, Type, Undo2, Trash2 } from 'lucide-react';
+import { Copy, Eye, FileUp, Grid3x3, ImagePlus, Redo2, Save, ShoppingCart, TriangleAlert, Type, Undo2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Tabs } from 'radix-ui';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
+import { apiCall, ApiClientError } from '@/lib/api-client';
 import { useSession } from '@/lib/auth-client';
 import { createDesign, DesignApiError, fetchDesign, replaceDesign } from '@/lib/design/api';
 import { parseCsv, type CsvData } from '@/lib/design/csv';
@@ -31,7 +32,7 @@ import { TemplatePanel } from './TemplatePanel';
 import styles from '@/styles/modules/components/designer.module.css';
 
 type Props = { product: PublicProduct; templates: PublicTemplate[]; assets: Record<string, string> };
-type Notice = { tone: 'ok' | 'bad' | 'info'; text: string; signIn?: boolean } | null;
+type Notice = { tone: 'ok' | 'bad' | 'info'; text: string; signIn?: boolean; cart?: boolean } | null;
 
 const IMAGE_TYPES = '.png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml';
 const sameSize = (a: number, b: number) => Math.abs(a - b) < 0.005;
@@ -328,9 +329,16 @@ export function Designer({ product, templates, assets }: Props) {
   };
 
   /* ----- save ----- */
-  const save = async () => {
-    if (!signedIn) return askSignIn('Sign in to save your design. What you made stays here while you do.');
-    if (!quote.ok) return setNotice({ tone: 'bad', text: 'Fix your size, quantity or options first (see the Order tab).' });
+  /** Saves the design and returns its id, or null when it could not be saved (the notice says why). */
+  const save = async (then?: 'cart'): Promise<string | null> => {
+    if (!signedIn) {
+      askSignIn(then ? 'Sign in to add this to your cart. What you made stays here while you do.' : 'Sign in to save your design. What you made stays here while you do.');
+      return null;
+    }
+    if (!quote.ok) {
+      setNotice({ tone: 'bad', text: 'Fix your size, quantity or options first (see the Order tab).' });
+      return null;
+    }
     setBusy(true);
     try {
       const payload = {
@@ -344,12 +352,29 @@ export function Designer({ product, templates, assets }: Props) {
       const saved = designId ? await replaceDesign(designId, payload) : await createDesign(payload);
       setDesignId(saved.id);
       window.history.replaceState(null, '', `/design/${product.slug}?design=${saved.id}`);
-      setNotice({ tone: 'ok', text: 'Saved to your account.' });
+      if (!then) setNotice({ tone: 'ok', text: 'Saved to your account.' });
+      return saved.id;
     } catch (e) {
       if (e instanceof DesignApiError) {
         const detail = Object.values(e.fields).flat()[0];
         setNotice({ tone: 'bad', text: detail ? `${e.message} ${detail}` : e.message, signIn: e.status === 401 });
       } else setNotice({ tone: 'bad', text: 'Saving did not work. Try again.' });
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Saves, then puts the saved design in the cart. The server prices it again (D60). */
+  const addToCart = async () => {
+    const id = await save('cart');
+    if (!id) return;
+    setBusy(true);
+    try {
+      await apiCall('/api/v1/cart/items', { body: { designId: id } });
+      setNotice({ tone: 'ok', text: 'Added to your cart.', cart: true });
+    } catch (e) {
+      setNotice({ tone: 'bad', text: e instanceof ApiClientError ? (Object.values(e.fields).flat()[0] ?? e.message) : 'We could not add it to your cart.' });
     } finally {
       setBusy(false);
     }
@@ -396,8 +421,11 @@ export function Designer({ product, templates, assets }: Props) {
         </div>
         <div className={styles.headActions}>
           <span className={styles.size}>{sizeLabel}</span>
-          <Button icon={<Save size={17} aria-hidden />} disabled={!canSave} onClick={save}>
+          <Button kind="secondary" icon={<Save size={17} aria-hidden />} disabled={!canSave} onClick={() => void save()}>
             {designId ? 'Save changes' : 'Save design'}
+          </Button>
+          <Button icon={<ShoppingCart size={17} aria-hidden />} disabled={!canSave} onClick={() => void addToCart()}>
+            Add to cart
           </Button>
         </div>
       </header>
@@ -405,6 +433,11 @@ export function Designer({ product, templates, assets }: Props) {
       {notice && (
         <p className={cx(styles.notice, styles[notice.tone])} role={notice.tone === 'bad' ? 'alert' : 'status'}>
           <span>{notice.text}</span>
+          {notice.cart && (
+            <Link href="/cart" className={styles.noticeLink}>
+              View cart
+            </Link>
+          )}
           {notice.signIn && (
             <Link href={nextUrl(designId)} className={styles.noticeLink}>
               Sign in

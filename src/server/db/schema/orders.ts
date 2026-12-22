@@ -1,5 +1,20 @@
 import { sql } from 'drizzle-orm';
-import { bigint, boolean, check, index, integer, jsonb, pgSequence, pgTable, text, timestamp, unique, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgSequence,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { product } from './catalogue';
 import { design } from './designs';
@@ -40,6 +55,10 @@ export const order = pgTable(
   (t) => [
     index('order_customer_idx').on(t.customerId, t.createdAt),
     index('order_status_idx').on(t.status),
+    // one open cart (a quote order) per customer (D59)
+    uniqueIndex('order_one_cart')
+      .on(t.customerId)
+      .where(sql`${t.status} = 'quote'`),
     check('order_money', sql`${t.subtotalPaise} >= 0 and ${t.taxPaise} >= 0 and ${t.totalPaise} = ${t.subtotalPaise} + ${t.taxPaise}`),
   ],
 ).enableRLS();

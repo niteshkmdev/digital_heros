@@ -49,10 +49,10 @@ export function RegisterForm() {
           name="password"
           type="password"
           required
-          minLength={10}
+          minLength={8}
           maxLength={128}
           autoComplete="new-password"
-          hint="At least 10 characters."
+          hint="At least 8 characters."
         />
         <Button type="submit" block icon={<UserPlus size={18} aria-hidden />} disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}

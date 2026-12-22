@@ -41,9 +41,9 @@ export function ElementPanel({ scene, selectedId, report, onSelect, onApply, onB
   return (
     <div className={styles.stack}>
       <section aria-labelledby="layers-title">
-        <h3 id="layers-title" className={styles.h3}>
+        <h2 id="layers-title" className={styles.h3}>
           <Layers size={16} aria-hidden /> Layers
-        </h3>
+        </h2>
         {scene.elements.length === 0 ? (
           <p className={styles.hint}>Nothing here yet. Add text or a logo from the bar above the design.</p>
         ) : (
@@ -64,9 +64,9 @@ export function ElementPanel({ scene, selectedId, report, onSelect, onApply, onB
 
       {sel && (
         <section aria-labelledby="sel-title" className={styles.stack}>
-          <h3 id="sel-title" className={styles.h3}>
+          <h2 id="sel-title" className={styles.h3}>
             {name(sel)}
-          </h3>
+          </h2>
           {!editable && <p className={styles.hint}>This part is fixed by the template.</p>}
 
           {editable && (

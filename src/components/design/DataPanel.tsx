@@ -69,7 +69,7 @@ export function DataPanel({ csv, fileName, row, scene, busy, signedIn, problemRo
             </Button>
           </div>
 
-          <h3 className={styles.h3}>Link text to columns</h3>
+          <h2 className={styles.h3}>Link text to columns</h2>
           {texts.length === 0 ? (
             <p className={styles.hint}>Add some text first.</p>
           ) : (

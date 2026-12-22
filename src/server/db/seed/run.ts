@@ -163,6 +163,8 @@ async function seedProduct(tx: Tx, p: SeedProduct, divisionId: string, taxClassI
       heightMm: tp.heightMm,
       shape: tp.shape,
       cornerMm: tp.cornerMm ?? 0,
+      // fixed artwork read by templatesFromRows: background colour and locked shapes
+      scene: tp.art ?? {},
       sort: i,
     };
     const [{ id: templateId }] = await tx
@@ -288,8 +290,8 @@ function accountsFromEnv(source: NodeJS.ProcessEnv): SeedAccount[] | string {
   const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_CUSTOMER_EMAIL, SEED_CUSTOMER_PASSWORD } = source;
   if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_CUSTOMER_EMAIL || !SEED_CUSTOMER_PASSWORD)
     return 'SEED_* variables are not set, so no accounts were created.';
-  if (SEED_ADMIN_PASSWORD.length < 10 || SEED_CUSTOMER_PASSWORD.length < 10)
-    return 'SEED_*_PASSWORD must be at least 10 characters, so no accounts were created.';
+  if (SEED_ADMIN_PASSWORD.length < 8 || SEED_CUSTOMER_PASSWORD.length < 8)
+    return 'SEED_*_PASSWORD must be at least 8 characters, so no accounts were created.';
   return [
     { name: 'Shop Owner', email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD, role: 'admin' },
     { name: 'Test Customer', email: SEED_CUSTOMER_EMAIL, password: SEED_CUSTOMER_PASSWORD, role: 'member' },

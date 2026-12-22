@@ -34,7 +34,7 @@ export function authErrorMessage(error: { status?: number; code?: string; messag
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
       return 'An account with this email already exists. Sign in, or reset your password.';
     case 'PASSWORD_TOO_SHORT':
-      return 'Use at least 10 characters for the password.';
+      return 'Use at least 8 characters for the password.';
     case 'PASSWORD_TOO_LONG':
       return 'Use at most 128 characters for the password.';
     case 'INVALID_TOKEN':

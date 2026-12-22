@@ -28,7 +28,7 @@ function createAuth() {
 
     emailAndPassword: {
       enabled: true,
-      minPasswordLength: 10, // matches the design and the seed rule
+      minPasswordLength: 8, // matches the form hints and the seed rule
       maxPasswordLength: 128,
       autoSignIn: true,
       // D31: verification is asked for but does not block sign-in

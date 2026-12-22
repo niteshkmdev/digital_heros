@@ -64,10 +64,10 @@ export function ResetForm() {
           name="password"
           type="password"
           required
-          minLength={10}
+          minLength={8}
           maxLength={128}
           autoComplete="new-password"
-          hint="At least 10 characters."
+          hint="At least 8 characters."
         />
         <Field
           label="Type it again"

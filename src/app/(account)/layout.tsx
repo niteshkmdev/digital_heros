@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { SiteShell } from '@/components/site/SiteShell';
 import { AccountNav } from '@/components/account/AccountNav';
 import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/account.module.css';
@@ -24,8 +25,10 @@ async function AccountGate({ children }: { children: React.ReactNode }) {
 
 export default function AccountLayout({ children }: LayoutProps<'/'>) {
   return (
-    <Suspense fallback={<p className="px-4 py-12 text-center text-ink-2">Loading your account…</p>}>
-      <AccountGate>{children}</AccountGate>
-    </Suspense>
+    <SiteShell>
+      <Suspense fallback={<p className="px-4 py-12 text-center text-ink-2">Loading your account…</p>}>
+        <AccountGate>{children}</AccountGate>
+      </Suspense>
+    </SiteShell>
   );
 }

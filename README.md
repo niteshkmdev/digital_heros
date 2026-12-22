@@ -46,6 +46,10 @@ Every paid item is a job that moves Order, Artwork, Proof, Production, Completed
 
 Customers get emails for a confirmed order, a proof ready to check, a job in production, a completed job, and a job put on hold or cancelled (with the staff reason). Staff get mail at the support email in Settings when an order is paid, a proof is approved, or a customer asks for changes. Mail is sent after the change is saved and never blocks it; every email is recorded in `email_log`, shown on the job page, and a failed one can be sent again. Locally mail goes to Mailpit at http://localhost:8025.
 
+## Public site
+
+`/` is the storefront: a hero with a quick quote, equal-weight product tiles, how an order runs, sample work and the CSV band. `/products` and `/products/{slug}` price live in the browser with the same `priceQuote()` the server uses, show how the price is made and a unit-price ladder, and open the designer or the upload page with the same choices (they travel in the link: `size`, `preset`, `qty`, `o.<option>`). `/calculator` prices any product, `/gallery` shows sample work by product family, `/upload` takes finished artwork into the cart, and `/how-it-works` explains the proof promise. Sample work is drawn from the live templates by the same renderer as the designer and print engine; after pulling, run `npm run db:seed` so the seed templates get their fixed art.
+
 ## Payments
 
 Checkout uses Razorpay. With the three `RAZORPAY_*` variables blank, a local stand-in gateway with the same signature rules runs the whole purchase on a development machine (a "Test payment" window replaces Razorpay's). It refuses to run in production. For real test payments set the keys and register the webhook `POST /api/v1/webhooks/razorpay` for `payment.captured`, `order.paid` and `payment.failed`.

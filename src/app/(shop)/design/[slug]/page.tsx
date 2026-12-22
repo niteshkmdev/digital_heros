@@ -14,7 +14,12 @@ async function Loader({ params }: { params: Promise<{ slug: string }> }) {
   const product = await getPublicProduct(slug);
   if (!product || !product.routes.designer) notFound();
   const { templates, assets } = await getProductTemplates(slug);
-  return <Designer product={product} templates={templates} assets={assets} />;
+  return (
+    <>
+      <h1 className="sr-only">Design your {product.name.toLowerCase()} online</h1>
+      <Designer product={product} templates={templates} assets={assets} />
+    </>
+  );
 }
 
 export default function DesignPage({ params }: PageProps<'/design/[slug]'>) {

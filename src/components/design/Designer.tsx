@@ -18,7 +18,8 @@ import { checkRow } from '@/lib/design/rows';
 import type { Scene } from '@/lib/design/scene';
 import { addImage, addText, blankScene, duplicateElement, fillImageSlot, findElement, fitSceneToSize, isEditable, moveBy, removeElement, updateElement } from '@/lib/design/scene-ops';
 import { buildSvg, type SvgNode } from '@/lib/design/svg';
-import { priceQuote, defaultSelection, type Selection } from '@/lib/pricing';
+import { priceQuote, type Selection } from '@/lib/pricing';
+import { selectionFromParams } from '@/lib/shop-url';
 import { cx } from '@/lib/format';
 import { fileLink, UploadError, uploadFile } from '@/lib/upload';
 import type { PublicProduct } from '@/server/services/catalogue';
@@ -62,12 +63,13 @@ export function Designer({ product, templates, assets }: Props) {
 
   /* ----- what the customer chose, and the design ----- */
   const first = useMemo(() => {
-    const sel = defaultSelection(pricing);
+    // a link from the product page carries the size and options already chosen (D100)
+    const sel = selectionFromParams(pricing, params);
     const q = priceQuote(pricing, sel);
     const size = q.ok ? { widthMm: q.widthMm, heightMm: q.heightMm } : { widthMm: 100, heightMm: 100 };
     const t = templates.find((x) => q.ok && x.sizePresetCode && x.sizePresetCode === q.presetCode) ?? templates.find((x) => sameSize(x.widthMm, size.widthMm) && sameSize(x.heightMm, size.heightMm)) ?? templates[0] ?? null;
     return { sel, templateId: t?.id ?? null, scene: t ? fitSceneToSize(t.scene, size.widthMm, size.heightMm) : blankScene(size, print) };
-  }, [pricing, templates, print]);
+  }, [pricing, templates, print, params]);
 
   const [selection, setSelection] = useState<Selection>(first.sel);
   const [templateId, setTemplateId] = useState<string | null>(first.templateId);
@@ -98,6 +100,7 @@ export function Designer({ product, templates, assets }: Props) {
 
   /* ----- restore: a saved design, else the browser draft ----- */
   const wantedDesign = params.get('design');
+  const linked = params.has('qty');
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -115,7 +118,8 @@ export function Designer({ product, templates, assets }: Props) {
           if (!cancelled) setNotice({ tone: 'bad', text: e instanceof DesignApiError && e.status === 401 ? 'Sign in to open your saved design.' : 'We could not open that design.', signIn: e instanceof DesignApiError && e.status === 401 });
         }
       } else {
-        const draft = loadDraft(product.slug);
+        // a link that carries choices (from the product page) starts fresh with them; an old draft would overwrite them
+        const draft = linked ? null : loadDraft(product.slug);
         if (draft && draft.productVersion === product.version && !cancelled) {
           dispatch({ type: 'reset', scene: draft.scene });
           setSelection(draft.selection);
@@ -129,7 +133,7 @@ export function Designer({ product, templates, assets }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [wantedDesign, product.slug, product.version, product.name]);
+  }, [wantedDesign, linked, product.slug, product.version, product.name]);
 
   /* ----- keep a browser draft (D46) ----- */
   useEffect(() => {

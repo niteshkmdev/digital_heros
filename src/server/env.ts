@@ -35,9 +35,9 @@ const schema = {
   RAZORPAY_WEBHOOK_SECRET: z.string(),
   INTERNAL_JOB_SECRET: secret,
   SEED_ADMIN_EMAIL: z.email(),
-  SEED_ADMIN_PASSWORD: z.string().min(10),
+  SEED_ADMIN_PASSWORD: z.string().min(8),
   SEED_CUSTOMER_EMAIL: z.email(),
-  SEED_CUSTOMER_PASSWORD: z.string().min(10),
+  SEED_CUSTOMER_PASSWORD: z.string().min(8),
 } as const;
 
 // variables where an empty value is allowed and means "not used"

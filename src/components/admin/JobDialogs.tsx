@@ -138,6 +138,7 @@ export function FlagDialog({ job, flag, onClose, onDone }: { job: JobRef; flag: 
           <textarea className={styles.textarea} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
+      {needsReason && flag !== 'none' && <p className={styles.note}>The customer is emailed and sees this reason.</p>}
       {flag === 'cancelled' && <p className={styles.note}>Cancelling does not refund the customer. Refunds are made in the payment gateway.</p>}
       {error && (
         <p className={styles.alert} role="alert">

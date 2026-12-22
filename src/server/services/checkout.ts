@@ -11,6 +11,7 @@ import { renderInvoice, type InvoiceData } from '@/server/print/invoice';
 import { findCart, getCart } from './cart';
 import { createServerFile } from './files';
 import { startJobs } from './jobs';
+import { notifyPaid } from './notifications';
 import { DOWNLOAD_URL_SECONDS } from '@/lib/files';
 
 const { order, orderItem, payment, paymentEvent, invoice, jobEvent, file, design } = tables;
@@ -172,6 +173,8 @@ export async function markPaid(input: {
   // the PDF is made outside the transaction (it writes to S3); a failure here is repaired on the next read
   if (outcome.orderId) await ensureInvoiceFile(outcome.orderId).catch((error) => console.error('invoice file failed', error));
   // proof v1 for online designs, or the Artwork stage for supplied files (D67); a failure leaves the job in Order for staff
+  // order confirmation first, so it arrives before the proof-ready email (never throws, D93)
+  if (outcome.result === 'paid' && outcome.orderId) await notifyPaid(outcome.orderId);
   if (outcome.result === 'paid' && outcome.orderId) await startJobs(outcome.orderId).catch((error) => console.error('could not start jobs', error));
   return outcome.result;
 }

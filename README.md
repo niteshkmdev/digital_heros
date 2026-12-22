@@ -42,6 +42,10 @@ Every paid item is a job that moves Order, Artwork, Proof, Production, Completed
 
 `/admin` is a sidebar console for staff. The dashboard shows jobs by stage, jobs on hold, jobs waiting on staff and approved jobs ready to print. Jobs has a table and a drag-and-drop board with filters; a forced move, hold or cancel asks for a reason. The job page handles proofs and print files. Users, settings (divisions, lists, tax classes, business details), reports (with a Xero CSV) and a staff profile are included. Products and templates have full tabbed editors with a live price tester and a live preview drawn by the same renderer as the designer and the print engine. There is no Roles page: roles are Admin and Customer.
 
+## Email notifications
+
+Customers get emails for a confirmed order, a proof ready to check, a job in production, a completed job, and a job put on hold or cancelled (with the staff reason). Staff get mail at the support email in Settings when an order is paid, a proof is approved, or a customer asks for changes. Mail is sent after the change is saved and never blocks it; every email is recorded in `email_log`, shown on the job page, and a failed one can be sent again. Locally mail goes to Mailpit at http://localhost:8025.
+
 ## Payments
 
 Checkout uses Razorpay. With the three `RAZORPAY_*` variables blank, a local stand-in gateway with the same signature rules runs the whole purchase on a development machine (a "Test payment" window replaces Razorpay's). It refuses to run in production. For real test payments set the keys and register the webhook `POST /api/v1/webhooks/razorpay` for `payment.captured`, `order.paid` and `payment.failed`.

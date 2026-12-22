@@ -17,6 +17,10 @@ function getTransport() {
     port: e.SMTP_PORT,
     // 465 is TLS from the start; other ports upgrade with STARTTLS when the server offers it
     secure: e.SMTP_PORT === 465,
+    // a slow or down mail server must not hold up a payment or an approval (D93)
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 15000,
     auth: e.SMTP_USER ? { user: e.SMTP_USER, pass: e.SMTP_PASSWORD ?? '' } : undefined,
   });
   return transport;

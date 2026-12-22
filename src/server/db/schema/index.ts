@@ -9,3 +9,4 @@ export * from './designs';
 export * from './orders';
 export * from './proofs';
 export * from './outputs';
+export * from './notifications';

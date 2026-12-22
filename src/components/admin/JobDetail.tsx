@@ -10,6 +10,7 @@ import { UploadError, uploadFile } from '@/lib/upload';
 import type { getJobForStaff } from '@/server/services/jobs';
 import type { getRun } from '@/server/services/outputs';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { JobEmails } from './JobEmails';
 import { JobMenu } from './JobMenu';
 import { DATE_TIME, StageBadge } from './parts';
 
@@ -206,6 +207,7 @@ export function JobDetail({ id }: { id: string }) {
               </>
             )}
           </section>
+          <JobEmails id={job.id} />
         </div>
       </div>
     </div>

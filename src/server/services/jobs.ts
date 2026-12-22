@@ -12,6 +12,7 @@ import { db, tables } from '@/server/db';
 import { renderProofSheet, type ProofSample } from '@/server/print/proof';
 import { registerServerFonts } from '@/server/print/render';
 import { createServerFile } from './files';
+import { notifyDecision, notifyFlag, notifyProofReady, notifyStage } from './notifications';
 import { loadPictures, readCsv } from './outputs';
 import * as storage from './storage';
 import { DOWNLOAD_URL_SECONDS } from '@/lib/files';
@@ -102,7 +103,7 @@ export async function makeAutoProof(itemId: string, actorId: string | null) {
     heading: `${item.jobNumber}   ${snapshot.product.name}   ${snapshot.size.widthMm} x ${snapshot.size.heightMm} mm`,
   });
 
-  return db().transaction(async (tx) => {
+  const made = await db().transaction(async (tx) => {
     // lock the job so two proofs made at once get different version numbers
     const [locked] = await tx.select().from(orderItem).where(eq(orderItem.id, item.id)).for('update');
     const version = await nextVersion(tx, item.id);
@@ -115,6 +116,8 @@ export async function makeAutoProof(itemId: string, actorId: string | null) {
     if (locked.stage !== 'proof') await setStage(tx, locked, 'proof', { actorId, reason: version === 1 ? 'Proof ready' : `Proof v${version} ready` });
     return { id: row.id, version };
   });
+  await notifyProofReady(o.id, item.id);
+  return made;
 }
 
 /** After payment: online designs get their proof straight away, supplied artwork waits for staff. */
@@ -148,7 +151,7 @@ export async function addStaffProof(actor: Actor, itemId: string, input: z.infer
   const [used] = await db().select({ id: proof.id }).from(proof).where(eq(proof.fileId, f.id));
   if (used) throw invalid({ fileId: ['That file is already a proof.'] });
 
-  return db().transaction(async (tx) => {
+  const made = await db().transaction(async (tx) => {
     const [locked] = await tx.select().from(orderItem).where(eq(orderItem.id, item.id)).for('update');
     const version = await nextVersion(tx, item.id);
     await supersedeOpen(tx, item.id);
@@ -161,6 +164,8 @@ export async function addStaffProof(actor: Actor, itemId: string, input: z.infer
     if (locked.stage !== 'proof') await setStage(tx, locked, 'proof', { actorId: actor.id, reason: version === 1 ? 'Proof ready' : `Proof v${version} ready` });
     return { id: row.id, version };
   });
+  await notifyProofReady(o.id, item.id);
+  return made;
 }
 
 /* ---------- customer decisions (D69) ---------- */
@@ -200,6 +205,9 @@ export async function decide(customer: { id: string }, jobNumber: string, versio
       await setStage(tx, locked, 'artwork', { actorId: customer.id, reason: `Changes requested on v${p.version}: ${input.message}` });
     }
   });
+  // staff hear about the decision; an approval also tells the customer the job is now in production
+  await notifyDecision(o.id, item.id, input.decision);
+  if (input.decision === 'approved') await notifyStage(o.id, item.id, 'production');
   return getJobForCustomer(customer, jobNumber);
 }
 
@@ -208,7 +216,7 @@ export async function decide(customer: { id: string }, jobNumber: string, versio
 export const StageSchema = z.object({ to: z.enum(STAGES), reason: z.string().trim().max(1000).optional() });
 
 export async function moveStage(actor: Actor, itemId: string, input: z.infer<typeof StageSchema>) {
-  const { item } = await loadItem(itemId);
+  const { item, o } = await loadItem(itemId);
   if (item.flag !== 'none') throw conflict(item.flag === 'on_hold' ? 'Take the job off hold first.' : 'This job was cancelled.', 'job_not_open');
   const to = input.to;
   const kind = moveKind(item.stage, to);
@@ -232,13 +240,14 @@ export async function moveStage(actor: Actor, itemId: string, input: z.infer<typ
     }
     await setStage(tx, locked, to, { actorId: actor.id, reason: input.reason || null, forced });
   });
+  await notifyStage(o.id, item.id, to);
   return getJobForStaff(itemId);
 }
 
 export const FlagSchema = z.object({ flag: z.enum(['none', 'on_hold', 'cancelled']), reason: z.string().trim().max(1000).optional() });
 
 export async function setFlag(actor: Actor, itemId: string, input: z.infer<typeof FlagSchema>) {
-  const { item } = await loadItem(itemId);
+  const { item, o } = await loadItem(itemId);
   if (item.flag === input.flag) throw badRequest('The job is already like that.', 'no_change');
   // putting on hold or cancelling always needs a reason; releasing a hold does not
   if (input.flag !== 'none' && (input.reason?.length ?? 0) < 3) throw invalid({ reason: ['Give a reason.'] });
@@ -250,6 +259,8 @@ export async function setFlag(actor: Actor, itemId: string, input: z.infer<typeo
       .where(eq(orderItem.id, item.id));
     await tx.insert(jobEvent).values({ itemId: item.id, flag: input.flag, reason: input.reason || null, actorId: actor.id });
   });
+  // the customer is told about a hold or a cancel, with the staff reason (D95); releasing sends nothing
+  await notifyFlag(o.id, item.id, input.flag);
   return getJobForStaff(itemId);
 }
 

@@ -29,3 +29,4 @@ All trackers use tables, like `Plans/00-Master-Tracker.md`: one row per task or 
   - `npm run format`, `npm run format:check`
   - `npm test`
   - `npm run db:up` / `db:down` (local Postgres in Docker), `db:generate`, `db:migrate`, `db:seed`, `db:studio`
+  - `npm run s3:setup` (create the bucket and CORS rules; local RustFS or AWS), `npm run test:int` (needs `db:up`, `s3:setup`, `db:seed` and `npm run dev`)

@@ -13,12 +13,13 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose up -d --wait db mail",
+    "db:up": "docker compose up -d --wait db mail s3",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --env-file=.env --import tsx src/server/db/seed/run.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "s3:setup": "node --conditions=react-server --env-file=.env --import tsx scripts/s3-setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1194.0",

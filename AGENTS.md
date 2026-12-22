@@ -35,7 +35,8 @@ Plan one section at a time. Do not write plans for later sections in advance.
 - Money is stored as integers in the smallest currency unit (paise). Never use floats for money.
 - Prices are always calculated on the server. Never trust an amount sent by the client.
 - Print dimensions are stored in millimetres.
-- Files never pass through the API body. The browser uploads to S3 with a presigned request, then sends the key back to be verified and saved.
+- Files never pass through the API body. The browser uploads to S3 with a presigned request, then calls the confirm route, which checks size and content before the file is `ready`. Use `uploadFile()` (`src/lib/upload.ts`) in the browser and `createServerFile()` (`src/server/services/files.ts`) for files the server makes. Rules per purpose live in `src/lib/files.ts`.
+- Local S3 is RustFS in Docker (`npm run db:up`, then `npm run s3:setup`); AWS is an environment change only.
 - Customers never receive production files or other customers' data.
 - Print-file generation and CSV merge run on the server.
 - Never commit `.env`. Add every new variable to `.env.example`.

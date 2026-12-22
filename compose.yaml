@@ -30,5 +30,26 @@ services:
     environment:
       MP_MAX_MESSAGES: 500
 
+  # local stand-in for AWS S3: same API, signed URLs and CORS. Console at http://localhost:9001.
+  # Production points the S3_* variables at real AWS S3 instead; no code change.
+  s3:
+    image: rustfs/rustfs:1.1.0
+    container_name: presshouse-s3
+    environment:
+      # local-only keys; must match S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY in .env
+      RUSTFS_ACCESS_KEY: presshouse
+      RUSTFS_SECRET_KEY: presshouse-local-secret
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      # browser uploads come from the dev server, so allow its origin
+      RUSTFS_CORS_ALLOWED_ORIGINS: 'http://localhost:3000,http://127.0.0.1:3000'
+    ports:
+      - '127.0.0.1:9000:9000' # S3 API
+      - '127.0.0.1:9001:9001' # web console
+    volumes:
+      - s3data:/data
+
 volumes:
   pgdata:
+  s3data:

@@ -33,7 +33,7 @@ Plan one section at a time. Do not write plans for later sections in advance.
 - Server code reads environment variables only through `env([...])` in `src/server/env.ts`.
 - Route handlers stay thin. Business logic lives in `src/server/services/`, so a future mobile app can reuse the API.
 - Money is stored as integers in the smallest currency unit (paise). Never use floats for money.
-- Prices are always calculated on the server. Never trust an amount sent by the client.
+- Prices are always calculated on the server. Never trust an amount sent by the client. Every price comes from `priceQuote()` in `src/lib/pricing/` (the browser runs the same code for the instant price); never calculate money anywhere else. Money paths (cart, checkout, reorder) use `quoteProduct()`, which reads fresh data; display reads may be cached.
 - Print dimensions are stored in millimetres.
 - Files never pass through the API body. The browser uploads to S3 with a presigned request, then calls the confirm route, which checks size and content before the file is `ready`. Use `uploadFile()` (`src/lib/upload.ts`) in the browser and `createServerFile()` (`src/server/services/files.ts`) for files the server makes. Rules per purpose live in `src/lib/files.ts`.
 - Local S3 is RustFS in Docker (`npm run db:up`, then `npm run s3:setup`); AWS is an environment change only.

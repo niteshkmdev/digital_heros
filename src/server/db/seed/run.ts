@@ -273,7 +273,9 @@ export async function seedAccounts(db: Db, accounts: SeedAccount[]) {
         .where(and(eq(t.account.userId, row.id), eq(t.account.providerId, 'credential')));
       if (!credential) {
         // Better Auth's email sign-in looks for providerId 'credential' with accountId = user id
-        await tx.insert(t.account).values({ id: randomUUID(), userId: row.id, accountId: row.id, providerId: 'credential', password: await hashPassword(a.password) });
+        await tx
+          .insert(t.account)
+          .values({ id: randomUUID(), userId: row.id, accountId: row.id, providerId: 'credential', password: await hashPassword(a.password) });
       }
       out.push(`${email} ${a.role}${row.isOwner ? ' (owner)' : ''}`);
     }
@@ -284,8 +286,10 @@ export async function seedAccounts(db: Db, accounts: SeedAccount[]) {
 /** Seed accounts from SEED_* variables; skipped with a note when they are not set. */
 function accountsFromEnv(source: NodeJS.ProcessEnv): SeedAccount[] | string {
   const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_CUSTOMER_EMAIL, SEED_CUSTOMER_PASSWORD } = source;
-  if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_CUSTOMER_EMAIL || !SEED_CUSTOMER_PASSWORD) return 'SEED_* variables are not set, so no accounts were created.';
-  if (SEED_ADMIN_PASSWORD.length < 10 || SEED_CUSTOMER_PASSWORD.length < 10) return 'SEED_*_PASSWORD must be at least 10 characters, so no accounts were created.';
+  if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_CUSTOMER_EMAIL || !SEED_CUSTOMER_PASSWORD)
+    return 'SEED_* variables are not set, so no accounts were created.';
+  if (SEED_ADMIN_PASSWORD.length < 10 || SEED_CUSTOMER_PASSWORD.length < 10)
+    return 'SEED_*_PASSWORD must be at least 10 characters, so no accounts were created.';
   return [
     { name: 'Shop Owner', email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD, role: 'admin' },
     { name: 'Test Customer', email: SEED_CUSTOMER_EMAIL, password: SEED_CUSTOMER_PASSWORD, role: 'member' },

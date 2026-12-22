@@ -1,6 +1,10 @@
 import 'server-only';
+import { APIError as AuthError } from 'better-auth/api';
 import { z } from 'zod';
-import { ApiError, invalid, badRequest, type FieldErrors } from './errors';
+import { can, type PermissionCheck } from '@/lib/access';
+import { auth as betterAuth } from '@/server/auth';
+import type { SessionUser } from '@/server/auth/session';
+import { ApiError, invalid, badRequest, forbidden, unauthorized, type FieldErrors } from './errors';
 
 /**
  * Wraps a route handler so every route behaves the same way:
@@ -8,21 +12,26 @@ import { ApiError, invalid, badRequest, type FieldErrors } from './errors';
  * - the handler returns plain data, sent as `{ data }` (or a Response for special cases)
  * - expected errors (ApiError) keep their status; anything else is a 500 with a reference id
  * - every response carries `x-request-id`, also written to the server log on failure
- *
- * Session, role and ownership checks are added here in section 04.
+ * - `auth` checks the session before anything else: 'user' (signed in), 'admin',
+ *   or a permission such as `{ job: ['update'] }`. 401 without a session, 403 without
+ *   the permission. Ownership of customer data is checked in the route with assertOwner().
  */
 type Params = Record<string, string | string[] | undefined>;
 type RouteContext = { params?: Promise<Params> };
 
-export type HandlerContext<B, Q> = {
+export type AuthRule = 'user' | 'admin' | PermissionCheck;
+
+export type HandlerContext<B, Q, A = undefined> = {
   req: Request;
   body: B;
   query: Q;
   params: Params;
   requestId: string;
+  /** the signed-in user; always present when the route sets `auth` */
+  user: A extends AuthRule ? SessionUser : SessionUser | null;
 };
 
-type Config<B extends z.ZodType | undefined, Q extends z.ZodType | undefined> = { body?: B; query?: Q };
+type Config<B extends z.ZodType | undefined, Q extends z.ZodType | undefined, A extends AuthRule | undefined> = { body?: B; query?: Q; auth?: A };
 type Out<T> = T extends z.ZodType ? z.infer<T> : undefined;
 
 /** Return this from a handler to choose the status, e.g. 201 after creating something. */
@@ -46,13 +55,25 @@ const fieldErrors = (error: z.ZodError): FieldErrors => {
 const json = (payload: unknown, status: number, requestId: string) =>
   Response.json(payload, { status, headers: { 'x-request-id': requestId, 'cache-control': 'no-store' } });
 
-export function handler<B extends z.ZodType | undefined = undefined, Q extends z.ZodType | undefined = undefined>(
-  config: Config<B, Q>,
-  fn: (ctx: HandlerContext<Out<B>, Out<Q>>) => Promise<unknown> | unknown,
+/** Looks up the session for this request and applies the route's rule. */
+async function checkAuth(req: Request, rule: AuthRule | undefined): Promise<SessionUser | null> {
+  if (!rule) return null;
+  const session = await betterAuth().api.getSession({ headers: req.headers });
+  if (!session) throw unauthorized();
+  const check: PermissionCheck | null = rule === 'user' ? null : rule === 'admin' ? { dashboard: ['view'] } : rule;
+  if (check && !can(session.user.role, check)) throw forbidden();
+  return session.user;
+}
+
+export function handler<B extends z.ZodType | undefined = undefined, Q extends z.ZodType | undefined = undefined, A extends AuthRule | undefined = undefined>(
+  config: Config<B, Q, A>,
+  fn: (ctx: HandlerContext<Out<B>, Out<Q>, A>) => Promise<unknown> | unknown,
 ) {
   return async (req: Request, context?: RouteContext): Promise<Response> => {
     const requestId = crypto.randomUUID();
     try {
+      // who is asking comes first: no point validating input for someone who may not send it
+      const user = await checkAuth(req, config.auth);
       let query: unknown = undefined;
       if (config.query) {
         const parsed = config.query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
@@ -72,7 +93,14 @@ export function handler<B extends z.ZodType | undefined = undefined, Q extends z
         body = parsed.data;
       }
       const params = (await context?.params) ?? {};
-      const result = await fn({ req, body: body as Out<B>, query: query as Out<Q>, params, requestId });
+      const result = await fn({
+        req,
+        body: body as Out<B>,
+        query: query as Out<Q>,
+        params,
+        requestId,
+        user: user as HandlerContext<Out<B>, Out<Q>, A>['user'],
+      });
       if (result instanceof Response) {
         result.headers.set('x-request-id', requestId);
         return result;
@@ -82,6 +110,12 @@ export function handler<B extends z.ZodType | undefined = undefined, Q extends z
     } catch (error) {
       if (error instanceof ApiError) {
         return json({ error: { code: error.code, message: error.message, ...(error.fields && { fields: error.fields }) } }, error.status, requestId);
+      }
+      // Better Auth calls made from a route (auth().api.*) fail with their own error type;
+      // 4xx ones are expected (e.g. email already used) and keep their status and code
+      if (error instanceof AuthError && error.statusCode < 500) {
+        const code = String(error.body?.code ?? error.status).toLowerCase();
+        return json({ error: { code, message: error.body?.message ?? error.message } }, error.statusCode, requestId);
       }
       // unexpected: log the details, show the customer only a reference
       console.error(`[api] ${req.method} ${new URL(req.url).pathname} failed, request ${requestId}`, error);

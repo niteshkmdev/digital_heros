@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Dialog as D } from 'radix-ui';
 import { X } from 'lucide-react';
-import styles from './Dialog.module.css';
+import styles from '@/styles/modules/components/dialog.module.css';
 
 type DialogProps = {
   title: string;

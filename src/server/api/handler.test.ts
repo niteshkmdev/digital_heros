@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+
+// the session lookup is the only part of auth these tests replace
+const getSession = vi.fn();
+vi.mock('@/server/auth', () => ({ auth: () => ({ api: { getSession } }) }));
 import { z } from 'zod';
 import { handler, created } from './handler';
 import { forbidden } from './errors';
@@ -61,5 +65,33 @@ describe('handler', () => {
     const res = await make(new Request('http://test/'), { params: Promise.resolve({ id: 'PH-2041' }) });
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ data: { id: 'PH-2041' } });
+  });
+});
+
+describe('handler auth', () => {
+  const run = (rule: Parameters<typeof handler>[0]['auth']) => handler({ auth: rule }, ({ user }) => ({ id: user?.id }))(new Request('http://test/api/v1/x'));
+
+  it('answers 401 without a session and never runs the route', async () => {
+    getSession.mockResolvedValueOnce(null);
+    const res = await run('user');
+    expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe('unauthorized');
+  });
+
+  it('lets any signed-in user through a user route', async () => {
+    getSession.mockResolvedValueOnce({ user: { id: 'u1', role: 'member' } });
+    expect(await (await run('user')).json()).toEqual({ data: { id: 'u1' } });
+  });
+
+  it('answers 403 when a member calls an admin route', async () => {
+    getSession.mockResolvedValueOnce({ user: { id: 'u1', role: 'member' } });
+    expect((await run('admin')).status).toBe(403);
+  });
+
+  it('lets an admin through, and checks named permissions', async () => {
+    getSession.mockResolvedValueOnce({ user: { id: 'a1', role: 'admin' } });
+    expect((await run({ job: ['force'] })).status).toBe(200);
+    getSession.mockResolvedValueOnce({ user: { id: 'u1', role: 'member' } });
+    expect((await run({ job: ['force'] })).status).toBe(403);
   });
 });

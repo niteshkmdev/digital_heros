@@ -51,8 +51,9 @@ Plan one section at a time. Do not write plans for later sections in advance.
 
 - Radix UI provides behaviour and accessibility; it is styled with Tailwind and CSS Modules.
 - Tailwind utilities for layout, spacing and simple one-off styling.
-- CSS Modules (`Component.module.css`) for component styling with variants, Radix `data-state` selectors or anything that makes a class list hard to read. Modules read tokens as CSS variables (`var(--color-magenta)`); no `@apply`.
-- Design tokens are defined once in the Tailwind `@theme` block in `src/app/globals.css`. No raw hex values in components.
+- All CSS lives in `src/styles/`: `globals.css` (Tailwind import and `@theme` tokens), `shared/` (plain CSS imported by globals: `ui.css` base styles, `animations.css`, joined in `index.css`), `modules/components/<name>.module.css` and `modules/pages/<page>.module.css`. Do not put CSS next to components or pages. Import modules with `@/styles/modules/...`.
+- CSS Modules for component and page styling with variants, Radix `data-state` selectors or anything that makes a class list hard to read. Modules read tokens as CSS variables (`var(--color-magenta)`); no `@apply`.
+- Design tokens are defined once in the Tailwind `@theme` block in `src/styles/globals.css`. No raw hex values in components.
 - UI primitives live in `src/components/ui/` (Button, Field, Select, Dialog). Reuse them before writing new controls.
 - `Design/` is separate: every HTML file there is self-contained, with no external CSS files.
 

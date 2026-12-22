@@ -1,0 +1,11 @@
+.logo {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font: 600 20px var(--font-head);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.logo:hover {
+  color: var(--color-ink);
+}

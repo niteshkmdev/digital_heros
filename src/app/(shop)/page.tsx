@@ -3,7 +3,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
 import { formatMoney } from '@/lib/format';
-import styles from './page.module.css';
+import styles from '@/styles/modules/pages/home.module.css';
 
 // Placeholder storefront. Replaced by the home page from Design/home.html in section 14;
 // for now it proves fonts, tokens and the UI primitives render.

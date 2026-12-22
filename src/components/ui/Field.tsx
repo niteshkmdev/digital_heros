@@ -1,6 +1,6 @@
 import { useId, type ComponentProps } from 'react';
 import { CircleAlert } from 'lucide-react';
-import styles from './Field.module.css';
+import styles from '@/styles/modules/components/field.module.css';
 
 type FieldProps = { label: string; hint?: string; error?: string } & ComponentProps<'input'>;
 

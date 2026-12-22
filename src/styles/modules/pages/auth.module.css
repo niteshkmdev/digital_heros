@@ -1,0 +1,119 @@
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.form {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+.form h1 {
+  margin: 0;
+  font-size: 28px;
+}
+.stack {
+  display: grid;
+  gap: 14px;
+}
+.muted {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+.links {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-magenta);
+}
+
+/* status messages above a form */
+.message {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+}
+.message svg {
+  flex: none;
+  margin-top: 2px;
+}
+.error {
+  background: var(--color-bad-tint);
+  color: var(--color-bad);
+}
+.ok {
+  background: var(--color-ok-tint);
+  color: var(--color-ok);
+}
+
+/* right-hand art: a race number on a green cutting mat, as in the design */
+.art {
+  display: none;
+}
+@media (min-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .art {
+    display: grid;
+    place-items: center;
+    padding: 56px;
+    background-color: var(--color-mat);
+    background-image: linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}
+.bib {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: min(100%, 420px);
+  aspect-ratio: 21 / 15;
+  align-content: center;
+  background: var(--color-white);
+  border-top: 18px solid var(--color-magenta);
+  border-radius: var(--radius-card);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.3);
+  transform: rotate(-3deg);
+}
+.bibEvent {
+  font: 600 14px var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-2);
+}
+.bibNumber {
+  font: 800 clamp(96px, 12vw, 150px) / 0.9 var(--font-bib);
+  color: var(--color-ink);
+}
+.bibName {
+  font: 600 18px var(--font-head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

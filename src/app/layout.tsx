@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed, IBM_Plex_Sans, Jost } from 'next/font/google';
-import './globals.css';
+import '@/styles/globals.css';
 
 // Fonts are downloaded at build time and served from our own domain.
 const jost = Jost({ subsets: ['latin', 'latin-ext'], variable: '--font-jost', display: 'swap' });

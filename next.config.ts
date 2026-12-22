@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  experimental: {
+    // forbidden() and unauthorized() for pages that need a role (section 04)
+    authInterrupts: true,
+  },
   turbopack: {
     rules: {
       '*.css': {

@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* shared styles (plain CSS, no modules); component and page styles are modules in ./modules */
+@import './shared/index.css';
+
+/*
+ * Design tokens from section 01 (Design/_src/styles.mjs). Defined once here:
+ * Tailwind utilities use them (bg-magenta, text-ink-3, rounded-card) and
+ * CSS Modules read the same values as variables (var(--color-magenta)).
+ * Components never use raw hex values.
+ */
+@theme {
+  --color-ink: #171e2f;
+  --color-ink-2: #4a5368;
+  --color-ink-3: #667085;
+  --color-sheet: #f3f4f6;
+  --color-white: #ffffff;
+  --color-line: #d7dae1;
+  --color-line-2: #a9afbc;
+  --color-magenta: #c40f5e;
+  --color-magenta-dark: #9e0a4a;
+  --color-magenta-tint: #fbe9f1;
+  --color-cyan: #007fa8;
+  --color-cyan-tint: #e3f3f8;
+  --color-yellow: #f5c400;
+  --color-yellow-tint: #fff5cc;
+  --color-mat: #1f4b41;
+  --color-ok: #146c43;
+  --color-ok-tint: #e3f3ea;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fbebea;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 2px rgb(23 30 47 / 0.05);
+  --shadow-float: 0 12px 32px rgb(23 30 47 / 0.18);
+}
+
+/* fonts come from next/font in app/layout.tsx as CSS variables on <html> */
+@theme inline {
+  --font-head: var(--font-jost), system-ui, sans-serif;
+  --font-body: var(--font-plex), system-ui, sans-serif;
+  --font-bib: var(--font-barlow), sans-serif;
+}

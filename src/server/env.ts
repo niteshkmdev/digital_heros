@@ -19,8 +19,9 @@ const schema = {
   BETTER_AUTH_URL: z.url(),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive(),
-  SMTP_USER: z.string().min(1),
-  SMTP_PASSWORD: z.string().min(1),
+  // optional: servers without login (Mailpit locally) leave both empty
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().min(3),
   S3_REGION: z.string().min(1),
   S3_BUCKET: z.string().min(3),
@@ -38,6 +39,9 @@ const schema = {
   SEED_CUSTOMER_PASSWORD: z.string().min(10),
 } as const;
 
+// variables where an empty value is allowed and means "not used"
+const OPTIONAL = new Set<string>(['S3_ENDPOINT', 'SMTP_USER', 'SMTP_PASSWORD']);
+
 export type EnvKey = keyof typeof schema;
 export type Env<K extends EnvKey> = { [P in K]: z.infer<(typeof schema)[P]> };
 
@@ -54,7 +58,7 @@ export function env<K extends EnvKey>(keys: K[], source: Record<string, string |
   const problems: string[] = [];
   for (const key of keys) {
     // an empty value in .env counts as missing
-    const raw = source[key] === '' && key !== 'S3_ENDPOINT' ? undefined : source[key];
+    const raw = source[key] === '' && !OPTIONAL.has(key) ? undefined : source[key];
     const result = schema[key].safeParse(raw);
     if (result.success) out[key] = result.data;
     else problems.push(raw === undefined ? `${key} is missing` : `${key} ${result.error.issues[0]?.message ?? 'is invalid'}`);

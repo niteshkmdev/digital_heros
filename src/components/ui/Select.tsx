@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { Select as S } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import styles from './Select.module.css';
+import styles from '@/styles/modules/components/select.module.css';
 
 type Option = { value: string; label: string };
 type SelectProps = {

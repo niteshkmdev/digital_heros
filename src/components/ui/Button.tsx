@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { cx } from '@/lib/format';
-import styles from './Button.module.css';
+import styles from '@/styles/modules/components/button.module.css';
 
 type Look = { kind?: 'primary' | 'secondary' | 'quiet' | 'danger'; size?: 'md' | 'sm'; block?: boolean; icon?: ReactNode };
 

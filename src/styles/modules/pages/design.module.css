@@ -1,0 +1,11 @@
+.page {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 16px 12px 48px;
+}
+.loading {
+  padding: 64px 0;
+  text-align: center;
+  color: var(--color-ink-2);
+}

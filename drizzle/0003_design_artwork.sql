@@ -1,0 +1,2 @@
+ALTER TABLE "design" ADD COLUMN "artwork_file_id" uuid;--> statement-breakpoint
+ALTER TABLE "design" ADD CONSTRAINT "design_artwork_file_id_file_id_fk" FOREIGN KEY ("artwork_file_id") REFERENCES "public"."file"("id") ON DELETE set null ON UPDATE no action;

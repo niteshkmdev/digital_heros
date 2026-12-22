@@ -1,6 +1,6 @@
 # Local planning and design prototypes
-Plans/
-Design/
+/Plans/
+/Design/
 
 # Environment and secrets
 .env

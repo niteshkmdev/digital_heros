@@ -39,6 +39,7 @@ Plan one section at a time. Do not write plans for later sections in advance.
 - Local S3 is RustFS in Docker (`npm run db:up`, then `npm run s3:setup`); AWS is an environment change only.
 - Customers never receive production files or other customers' data.
 - Print-file generation and CSV merge run on the server.
+- Designs are one scene (`src/lib/design/scene.ts`, millimetres) drawn by one renderer, `buildSvg()`; the browser editor and the print engine both use it, and text is drawn as outlines from the bundled fonts in `public/fonts/` (`npm run fonts:sync`). Do not render text any other way. The server re-checks every saved design against the safe area (`checkScene()`).
 - Never commit `.env`. Add every new variable to `.env.example`.
 - Change the database only through Drizzle migrations: edit `src/server/db/schema/` (one file per area), run `npm run db:generate`, commit the SQL in `drizzle/`.
 - App code reads the database through `db()` from `src/server/db`. Quote `"user"` and `"order"` in any raw SQL.

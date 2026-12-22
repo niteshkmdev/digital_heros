@@ -23,6 +23,8 @@ export const design = pgTable(
     // the size, options and quantity chosen with it: the "configuration" of PRD section 10 (D7)
     selection: jsonb().notNull(),
     previewFileId: uuid().references(() => file.id, { onDelete: 'set null' }),
+    // finished artwork the customer uploaded instead of designing one (PDF, AI, SVG, PNG); never edited (D49)
+    artworkFileId: uuid().references(() => file.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

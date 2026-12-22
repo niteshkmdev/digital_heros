@@ -80,9 +80,10 @@ const ph = (
   cx: number,
   cy: number,
   sizePt: number,
-  o: Partial<SeedPlaceholder> = {},
+  // `w` here is the box width as a fraction of the template, not millimetres, so it is taken out of the overrides
+  { w: widthFraction = 0.8, ...o }: Partial<SeedPlaceholder> = {},
 ): SeedPlaceholder => {
-  const w = Math.round(t.w * (o.w ?? 0.8)),
+  const w = Math.round(t.w * widthFraction),
     h = Math.round(Math.max(sizePt * 0.45, 6));
   return {
     key,

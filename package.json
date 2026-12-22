@@ -19,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node --env-file=.env --import tsx src/server/db/seed/run.ts",
     "db:studio": "drizzle-kit studio",
+    "fonts:sync": "node --import tsx scripts/fonts-sync.ts",
     "s3:setup": "node --conditions=react-server --env-file=.env --import tsx scripts/s3-setup.ts"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "lucide-react": "1.94.0",
     "next": "16.5.3",
     "nodemailer": "10.6.10",
+    "opentype.js": "^2.0.2",
     "postgres": "4.3.0",
     "radix-ui": "1.9.1",
     "razorpay": "2.9.9",
@@ -39,6 +41,14 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/jost": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/roboto-slab": "^5.3.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24",
     "@types/nodemailer": "8.0.2",

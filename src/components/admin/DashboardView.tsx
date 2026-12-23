@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { apiCall } from '@/lib/api-client';
+import { formatMoney } from '@/lib/format';
 import { STAGE_LABELS, STAGES, type Stage } from '@/lib/jobs';
 import type { getDashboard } from '@/server/services/admin-dashboard';
 import styles from '@/styles/modules/pages/admin.module.css';
@@ -26,6 +27,25 @@ export function DashboardView() {
 
   return (
     <div className={styles.stack}>
+      {data.mismatches.length > 0 && (
+        <section className={styles.panel}>
+          <h2 className={styles.h2}>Payments that do not match their order</h2>
+          <p className={styles.alert}>These orders were not marked paid. Check each payment in Razorpay.</p>
+          <ul className={styles.plain}>
+            {data.mismatches.map((m) => (
+              <li key={m.id} className={styles.lineRow}>
+                <span className={styles.grow}>
+                  <span className={styles.strong}>{m.orderNumber}</span> {m.customer}
+                  <br />
+                  <span className={styles.note}>
+                    Asked {formatMoney(m.expectedPaise)}, received {m.receivedPaise === null ? 'unknown' : formatMoney(m.receivedPaise)} · {m.reference}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className={styles.tiles} aria-label="Jobs by stage">
         {STAGES.filter((s) => s !== 'quote').map((s) => (
           <li key={s}>

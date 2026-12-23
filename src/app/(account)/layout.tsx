@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { PRIVATE } from '@/lib/seo/meta';
 import { Suspense } from 'react';
 import { SiteShell } from '@/components/site/SiteShell';
 import { AccountNav } from '@/components/account/AccountNav';
@@ -5,6 +7,8 @@ import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/account.module.css';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
 import { PageSkeleton } from '@/components/ui/Skeleton';
+
+export const metadata: Metadata = { robots: PRIVATE };
 
 /**
  * Account pages need a signed-in user (customer or admin). Checked on the server

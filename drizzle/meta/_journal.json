@@ -64,6 +64,13 @@
       "when": 1797954694380,
       "tag": "0008_email_log",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798020979824,
+      "tag": "0009_polite_psynapse",
+      "breakpoints": true
     }
   ]
 }

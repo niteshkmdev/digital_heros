@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo/meta';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { CalculatorView } from '@/components/site/CalculatorView';
@@ -6,7 +7,11 @@ import { selectionFromParams } from '@/lib/shop-url';
 import styles from '@/styles/modules/pages/storefront.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = { title: 'Price calculator', description: 'Price any product and option with GST. No account needed.' };
+export const metadata: Metadata = pageMeta({
+  title: 'Price calculator',
+  description: 'Price any product, size, quantity and option with GST in seconds. No account needed.',
+  path: '/calculator',
+});
 
 async function Loader({ searchParams }: PageProps<'/calculator'>) {
   const sp = await searchParams;

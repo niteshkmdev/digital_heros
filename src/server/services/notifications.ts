@@ -9,7 +9,7 @@ import { sendMail } from './email';
 import { noticeEmail, type CustomerKind, type NoticeKind, type StaffKind } from './email-templates';
 import { getBusiness } from './settings';
 
-const { emailLog, order, orderItem, user, proof, proofDecision, jobEvent } = tables;
+const { emailLog, order, orderItem, user, proof, proofDecision, jobEvent, payment } = tables;
 
 /**
  * Notification emails (section 13). Each call runs after the change is committed and never
@@ -19,7 +19,7 @@ const { emailLog, order, orderItem, user, proof, proofDecision, jobEvent } = tab
 
 /** Which emails customers get (D91). Take a kind out to stop sending it. */
 export const CUSTOMER_KINDS: CustomerKind[] = ['order_paid', 'proof_ready', 'job_production', 'job_completed', 'job_on_hold', 'job_cancelled'];
-const STAFF_KINDS: StaffKind[] = ['staff_new_order', 'staff_approved', 'staff_changes'];
+const STAFF_KINDS: StaffKind[] = ['staff_new_order', 'staff_approved', 'staff_changes', 'staff_mismatch'];
 
 type Refs = { orderId: string; itemId?: string };
 type Built = { to: string | null; mail: { subject: string; html: string; text: string } };
@@ -59,11 +59,21 @@ async function build(kind: NoticeKind, refs: Refs): Promise<Built> {
     reason = e?.reason ?? null;
   }
 
+  // what the gateway said it took, for the mismatch alert
+  let received: string | undefined;
+  if (kind === 'staff_mismatch') {
+    const rows = await db().select({ raw: payment.raw }).from(payment).where(eq(payment.orderId, refs.orderId)).orderBy(desc(payment.createdAt));
+    const amount = rows.map((r) => r.raw as { mismatch?: boolean; amountPaise?: number } | null).find((r) => r?.mismatch)?.amountPaise;
+    received = amount === undefined ? 'another amount' : formatMoney(amount);
+  }
+
   const staff = isStaff(kind);
   const url = staff
     ? kind === 'staff_new_order'
       ? `${base}/admin/jobs`
-      : `${base}/admin/jobs/${item?.id ?? ''}`
+      : kind === 'staff_mismatch'
+        ? `${base}/admin`
+        : `${base}/admin/jobs/${item?.id ?? ''}`
     : kind === 'proof_ready'
       ? `${base}/proofs/${item?.jobNumber ?? ''}`
       : `${base}/orders/${row.o.number}`;
@@ -78,6 +88,7 @@ async function build(kind: NoticeKind, refs: Refs): Promise<Built> {
     version,
     reason,
     message,
+    received,
     customer: row.name,
     url,
   });
@@ -145,6 +156,8 @@ export async function notifyFlag(orderId: string, itemId: string, flag: string) 
 
 export const notifyDecision = (orderId: string, itemId: string, decision: 'approved' | 'changes_requested') =>
   notify(decision === 'approved' ? 'staff_approved' : 'staff_changes', { orderId, itemId });
+
+export const notifyMismatch = (orderId: string) => notify('staff_mismatch', { orderId });
 
 /* ---------- the log (D94) ---------- */
 

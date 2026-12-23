@@ -1,3 +1,4 @@
+import { safeCell } from '@/lib/csv-safe';
 import 'server-only';
 import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 import { Zip, ZipPassThrough } from 'fflate';
@@ -248,6 +249,7 @@ export async function getRun(runId: string, offset = 0) {
     createdAt: run.createdAt.toISOString(),
     status: waiting > 0 ? ('running' as const) : (by.failed ?? 0) > 0 ? ('finished_with_failures' as const) : ('done' as const),
     counts: { total, pending: waiting, ok: by.ok ?? 0, attention: by.attention ?? 0, failed: by.failed ?? 0 },
+    zipParts: Math.ceil(((by.ok ?? 0) + (by.attention ?? 0)) / ZIP_PART_ROWS),
     items: items.map((i) => ({ id: i.id, row: i.rowIndex, status: i.status, issue: i.issue, hasPdf: Boolean(i.pdfFileId), hasPng: Boolean(i.pngFileId) })),
   };
 }
@@ -283,17 +285,22 @@ export async function singleFileUrl(runId: string, itemId: string, kind: 'pdf' |
   };
 }
 
-const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+const csvCell = (v: string) => `"${safeCell(v).replace(/"/g, '""')}"`;
+
+/** Rows in one ZIP. A bigger run comes in parts, so one download cannot use up a serverless function. */
+export const ZIP_PART_ROWS = 500;
 
 /** Every finished file in one ZIP, streamed one file at a time. A manifest lists each row and what needs a look. */
-export async function zipRun(runId: string): Promise<{ name: string; stream: ReadableStream<Uint8Array> }> {
+export async function zipRun(runId: string, part = 1): Promise<{ name: string; stream: ReadableStream<Uint8Array> }> {
   const run = await getRun(runId);
   const all = await db()
     .select({ item: outputItem, pdf: { key: file.objectKey, name: file.originalName } })
     .from(outputItem)
     .leftJoin(file, eq(outputItem.pdfFileId, file.id))
     .where(and(eq(outputItem.runId, runId), inArray(outputItem.status, ['ok', 'attention'])))
-    .orderBy(asc(outputItem.rowIndex));
+    .orderBy(asc(outputItem.rowIndex))
+    .limit(ZIP_PART_ROWS)
+    .offset((part - 1) * ZIP_PART_ROWS);
   if (all.length === 0) throw notFound('There are no finished files yet.');
   const pngIds = all.flatMap((a) => (a.item.pngFileId ? [a.item.pngFileId] : []));
   const pngs = pngIds.length ? await db().select().from(file).where(inArray(file.id, pngIds)) : [];
@@ -345,7 +352,7 @@ export async function zipRun(runId: string): Promise<{ name: string; stream: Rea
       }
     },
   });
-  return { name: `${run.name}.zip`, stream };
+  return { name: run.zipParts > 1 ? `${run.name}-part-${part}.zip` : `${run.name}.zip`, stream };
 }
 
 /** Removes a run and every file it made. */

@@ -1,3 +1,4 @@
+import { PRIVATE } from '@/lib/seo/meta';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { OrderView } from '@/components/shop/OrderView';
@@ -5,7 +6,10 @@ import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/commerce.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = { title: 'Your order' };
+export async function generateMetadata({ params }: PageProps<'/orders/[number]'>): Promise<Metadata> {
+  const { number } = await params;
+  return { title: `Order ${number}`, robots: PRIVATE };
+}
 
 async function Gate({ params }: { params: Promise<{ number: string }> }) {
   const { number } = await params;

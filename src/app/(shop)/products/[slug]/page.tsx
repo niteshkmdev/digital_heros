@@ -6,6 +6,10 @@ import { Suspense } from 'react';
 import { Art } from '@/components/site/Art';
 import { Configurator } from '@/components/site/Configurator';
 import { TemplateCard } from '@/components/site/Tiles';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { pageMeta, PRIVATE, SITE_NAME } from '@/lib/seo/meta';
+import { priceQuote } from '@/lib/pricing';
+import { siteUrl } from '@/server/site-url';
 import { selectionFromParams } from '@/lib/shop-url';
 import { getPublicProduct } from '@/server/services/catalogue';
 import { getShowcase } from '@/server/services/showcase';
@@ -14,7 +18,13 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 export async function generateMetadata({ params }: PageProps<'/products/[slug]'>): Promise<Metadata> {
   const product = await getPublicProduct((await params).slug);
-  return product ? { title: product.name, description: product.summary } : { title: 'Product not found' };
+  if (!product) return { title: 'Product not found', robots: PRIVATE };
+  return pageMeta({
+    title: `${product.name}: price online`,
+    description: `${product.summary} See the live price with GST, design online and approve a proof before it prints.`,
+    path: `/products/${product.slug}`,
+    image: { url: `/products/${product.slug}/share.png`, width: 1200, height: 630, alt: `Sample of ${product.name}` },
+  });
 }
 
 /** The product, its live price and its sample work. The choice in the link opens pre-selected (D100). */
@@ -27,9 +37,45 @@ async function Loader({ params, searchParams }: PageProps<'/products/[slug]'>) {
   const initial = selectionFromParams(product.pricing, sp);
   const hero = work[0];
   const p = product.print;
+  const base = siteUrl();
+  const url = `${base}/products/${product.slug}`;
+  // the price search engines may show: the product as it first opens, priced like every other quote
+  const quote = priceQuote(product.pricing, selectionFromParams(product.pricing, {}));
 
   return (
     <main className={styles.page}>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Product',
+              name: product.name,
+              description: product.summary,
+              image: `${url}/share.png`,
+              category: product.division.name,
+              brand: { '@type': 'Brand', name: SITE_NAME },
+              ...(quote.ok && {
+                offers: {
+                  '@type': 'Offer',
+                  url,
+                  priceCurrency: 'INR',
+                  price: (quote.totalPaise / 100).toFixed(2),
+                  availability: 'https://schema.org/InStock',
+                  description: `${quote.selection.qty} units with the standard options, GST included`,
+                },
+              }),
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Products', item: `${base}/products` },
+                { '@type': 'ListItem', position: 2, name: product.name, item: url },
+              ],
+            },
+          ],
+        }}
+      />
       <nav aria-label="Breadcrumb" className={styles.crumbs}>
         <Link href="/products">Products</Link>
         <span aria-hidden>/</span>

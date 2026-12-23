@@ -11,7 +11,7 @@ import { renderInvoice, type InvoiceData } from '@/server/print/invoice';
 import { findCart, getCart } from './cart';
 import { createServerFile } from './files';
 import { startJobs } from './jobs';
-import { notifyPaid } from './notifications';
+import { notifyMismatch, notifyPaid } from './notifications';
 import { DOWNLOAD_URL_SECONDS } from '@/lib/files';
 
 const { order, orderItem, payment, paymentEvent, invoice, jobEvent, file, design } = tables;
@@ -125,7 +125,7 @@ export async function markPaid(input: {
   currency?: string;
   raw?: unknown;
 }): Promise<Paid> {
-  const outcome = await db().transaction(async (tx): Promise<{ result: Paid; orderId?: string }> => {
+  const outcome = await db().transaction(async (tx): Promise<{ result: Paid; orderId?: string; alertOrderId?: string }> => {
     const [pay] = await tx.select().from(payment).where(eq(payment.providerOrderId, input.providerOrderId)).for('update');
     if (!pay) return { result: 'unknown' };
     const [ord] = await tx.select().from(order).where(eq(order.id, pay.orderId)).for('update');
@@ -142,7 +142,9 @@ export async function markPaid(input: {
         .update(payment)
         .set({ raw: { mismatch: true, received: input.raw ?? null, amountPaise: input.amountPaise } })
         .where(eq(payment.id, pay.id));
-      return { result: 'mismatch' };
+      // the browser check and the webhook can both see it: staff are told once
+      const first = !(pay.raw as { mismatch?: boolean } | null)?.mismatch;
+      return { result: 'mismatch', alertOrderId: first ? ord.id : undefined };
     }
     await tx
       .update(payment)
@@ -170,6 +172,7 @@ export async function markPaid(input: {
     return { result: 'paid', orderId: ord.id };
   });
   if (outcome.result === 'mismatch') console.error('payment does not match its order', { providerOrderId: input.providerOrderId });
+  if (outcome.alertOrderId) await notifyMismatch(outcome.alertOrderId);
   // the PDF is made outside the transaction (it writes to S3); a failure here is repaired on the next read
   if (outcome.orderId) await ensureInvoiceFile(outcome.orderId).catch((error) => console.error('invoice file failed', error));
   // proof v1 for online designs, or the Artwork stage for supplied files (D67); a failure leaves the job in Order for staff
@@ -257,20 +260,26 @@ export async function handleWebhook(rawBody: string, signature: string | null, e
     .returning({ id: paymentEvent.eventId });
   if (stored.length === 0) return { ok: true, reason: 'duplicate' };
 
-  if ((event.event === 'payment.captured' || event.event === 'order.paid') && entity?.id && entity.order_id && typeof entity.amount === 'number') {
-    await markPaid({
-      providerOrderId: entity.order_id,
-      providerPaymentId: entity.id,
-      amountPaise: entity.amount,
-      currency: entity.currency,
-      raw: { source: 'webhook', eventId: id },
-    });
-  } else if (event.event === 'payment.failed' && entity?.order_id) {
-    // a failed attempt does not close the order: the customer can try again on the same gateway order
-    await db()
-      .update(payment)
-      .set({ raw: { lastFailure: entity } as never })
-      .where(and(eq(payment.providerOrderId, entity.order_id), eq(payment.status, 'created')));
+  try {
+    if ((event.event === 'payment.captured' || event.event === 'order.paid') && entity?.id && entity.order_id && typeof entity.amount === 'number') {
+      await markPaid({
+        providerOrderId: entity.order_id,
+        providerPaymentId: entity.id,
+        amountPaise: entity.amount,
+        currency: entity.currency,
+        raw: { source: 'webhook', eventId: id },
+      });
+    } else if (event.event === 'payment.failed' && entity?.order_id) {
+      // a failed attempt does not close the order: the customer can try again on the same gateway order
+      await db()
+        .update(payment)
+        .set({ raw: { lastFailure: entity } as never })
+        .where(and(eq(payment.providerOrderId, entity.order_id), eq(payment.status, 'created'), sql`coalesce(${payment.raw}->>'mismatch', '') <> 'true'`));
+    }
+  } catch (error) {
+    // forget the event, or Razorpay's retry would be taken for a duplicate and the payment lost
+    await db().delete(paymentEvent).where(eq(paymentEvent.eventId, id));
+    throw error;
   }
   return { ok: true };
 }

@@ -1,8 +1,10 @@
 import type { NextConfig } from 'next';
+import { contentSecurityPolicy } from './src/lib/security/csp';
 
-// Sent with every response. A content security policy is added in section 15,
-// once the Razorpay checkout script and S3 domains are known.
+// Sent with every response. The S3 hosts in the policy are read when the app is built,
+// so a bucket change needs a new build.
 const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy(process.env, process.env.NODE_ENV === 'development') },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },

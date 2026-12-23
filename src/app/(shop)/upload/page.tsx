@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo/meta';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { UploadView } from '@/components/site/UploadView';
@@ -6,10 +7,11 @@ import { getCatalogue, getPublicProduct } from '@/server/services/catalogue';
 import styles from '@/styles/modules/pages/storefront.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = {
-  title: 'Upload artwork',
-  description: 'Upload finished artwork as PDF, AI, SVG, PNG or JPG. We make a proof for you to approve.',
-};
+export const metadata: Metadata = pageMeta({
+  title: 'Upload finished artwork',
+  description: 'Upload a PDF, SVG, AI, PNG or JPG, check it against the product and order it. You approve a proof before anything prints.',
+  path: '/upload',
+});
 
 async function Loader({ searchParams }: PageProps<'/upload'>) {
   const sp = await searchParams;

@@ -398,9 +398,11 @@ function ProductionFiles({ job }: { job: Job }) {
                 )}
               </>
             ) : (
-              <a className={styles.linkButton} href={`/api/v1/admin/outputs/${r.id}/download`}>
-                <Download size={15} aria-hidden /> Download all as ZIP
-              </a>
+              Array.from({ length: Math.max(1, r.zipParts) }, (_, i) => (
+                <a key={i} className={styles.linkButton} href={`/api/v1/admin/outputs/${r.id}/download?part=${i + 1}`}>
+                  <Download size={15} aria-hidden /> {r.zipParts > 1 ? `ZIP part ${i + 1} of ${r.zipParts}` : 'Download all as ZIP'}
+                </a>
+              ))
             )}
           </div>
           {r.items.filter((i) => i.status === 'attention' || i.status === 'failed').length > 0 && (

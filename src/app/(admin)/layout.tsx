@@ -1,7 +1,11 @@
+import type { Metadata } from 'next';
+import { PRIVATE } from '@/lib/seo/meta';
 import { Suspense } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { requireAdmin } from '@/server/auth/session';
 import { ConsoleSkeleton } from '@/components/ui/Skeleton';
+
+export const metadata: Metadata = { robots: PRIVATE };
 
 /**
  * Every console page is for admins only. The check runs on the server for each

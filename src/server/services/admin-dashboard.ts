@@ -3,7 +3,7 @@ import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import type { OrderSnapshot } from '@/lib/pricing';
 import { db, tables } from '@/server/db';
 
-const { order, orderItem, user, outputRun } = tables;
+const { order, orderItem, user, outputRun, payment } = tables;
 
 /** "What needs a person today" (D81): counts per stage, jobs waiting on staff, approved jobs without files yet, the latest jobs. */
 export async function getDashboard() {
@@ -58,6 +58,30 @@ export async function getDashboard() {
     .orderBy(orderItem.createdAt)
     .limit(10);
 
+  // money arrived that does not match its order (section 15): a person has to sort it out
+  const mismatches = await db()
+    .select({ pay: payment, orderNumber: order.number, name: user.name })
+    .from(payment)
+    .innerJoin(order, eq(payment.orderId, order.id))
+    .innerJoin(user, eq(order.customerId, user.id))
+    .where(and(sql`${payment.raw}->>'mismatch' = 'true'`, ne(payment.status, 'captured')))
+    .orderBy(desc(payment.createdAt))
+    .limit(10);
+
   const latest = await base().where(paid).orderBy(desc(orderItem.createdAt)).limit(8);
-  return { byStage, onHold, waiting: waiting.map(line), ready: ready.map(line), latest: latest.map(line) };
+  return {
+    byStage,
+    onHold,
+    waiting: waiting.map(line),
+    ready: ready.map(line),
+    latest: latest.map(line),
+    mismatches: mismatches.map((m) => ({
+      id: m.pay.id,
+      orderNumber: m.orderNumber,
+      customer: m.name,
+      reference: m.pay.providerOrderId,
+      expectedPaise: m.pay.amountPaise,
+      receivedPaise: (m.pay.raw as { amountPaise?: number }).amountPaise ?? null,
+    })),
+  };
 }

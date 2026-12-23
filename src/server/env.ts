@@ -33,7 +33,7 @@ const schema = {
   RAZORPAY_KEY_ID: z.string(),
   RAZORPAY_KEY_SECRET: z.string(),
   RAZORPAY_WEBHOOK_SECRET: z.string(),
-  INTERNAL_JOB_SECRET: secret,
+  CRON_SECRET: secret,
   SEED_ADMIN_EMAIL: z.email(),
   SEED_ADMIN_PASSWORD: z.string().min(8),
   SEED_CUSTOMER_EMAIL: z.email(),

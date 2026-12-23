@@ -2,6 +2,8 @@
  * Report rules shared by the server and the screen (D87): which dates a range covers, the month list for the chart,
  * and the Xero-ready CSV. Dates are Indian calendar days (Asia/Kolkata), written as YYYY-MM-DD.
  */
+import { safeCell } from './csv-safe';
+
 export type Range = { from: string; to: string };
 export const PRESETS = ['month', 'six-months', 'year'] as const;
 export type Preset = (typeof PRESETS)[number];
@@ -47,7 +49,7 @@ export type XeroLine = {
 };
 
 const q = (v: string | number) => {
-  const s = String(v);
+  const s = typeof v === 'string' ? safeCell(v) : String(v);
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 const rupees = (paise: number) => `${Math.trunc(paise / 100)}.${pad(paise % 100)}`;

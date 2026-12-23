@@ -1,9 +1,14 @@
+import { pageMeta } from '@/lib/seo/meta';
 import { FileCheck2, History, MessageSquareText, Package, PencilRuler, SlidersHorizontal, Stamp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { ButtonLink } from '@/components/ui/Button';
 import styles from '@/styles/modules/pages/storefront.module.css';
 
-export const metadata: Metadata = { title: 'How it works', description: 'From choosing a size to delivery: you approve a proof before anything prints.' };
+export const metadata: Metadata = pageMeta({
+  title: 'How it works',
+  description: 'From choosing a size to delivery: design online or upload artwork, approve a proof, then we print.',
+  path: '/how-it-works',
+});
 
 const STEPS = [
   {

@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo/meta';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -7,10 +8,11 @@ import { getLogos, getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = {
-  title: 'Gallery',
-  description: 'Finished pieces, design templates and sample logos by product family. Price one like it in a click.',
-};
+export const metadata: Metadata = pageMeta({
+  title: 'Gallery: designs and templates',
+  description: 'Sample products, templates you can edit online and logo examples for labels, race numbers, stamps, trophies and more.',
+  path: '/gallery',
+});
 
 /** The filter is in the address (?family=), so a filtered view can be linked to. */
 async function Work({ searchParams }: PageProps<'/gallery'>) {

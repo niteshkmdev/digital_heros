@@ -56,6 +56,14 @@ Customers get emails for a confirmed order, a proof ready to check, a job in pro
 
 Checkout uses Razorpay. With the three `RAZORPAY_*` variables blank, a local stand-in gateway with the same signature rules runs the whole purchase on a development machine (a "Test payment" window replaces Razorpay's). It refuses to run in production. For real test payments set the keys and register the webhook `POST /api/v1/webhooks/razorpay` for `payment.captured`, `order.paid` and `payment.failed`.
 
+## Security and SEO
+
+- Changing requests are rate limited per user or IP in production (table `api_limit`). Run migrations before deploying.
+- A Content Security Policy is built from the S3 settings at build time, so changing the bucket needs a new build.
+- `GET /api/v1/cron/cleanup` (bearer `CRON_SECRET`) removes stale uploads and old print files; `vercel.json` runs it daily.
+- `NEXT_PUBLIC_APP_URL` must be the public domain: canonical links, `/sitemap.xml`, `/robots.txt` and share images use it.
+- Icons and the default share image come from `scripts/brand-assets.ts`.
+
 ## Cache note
 
 Catalogue pages are cached. After `npm run db:seed` restart `npm run dev`, because seeding writes to the database directly and cannot clear a running server's cache.

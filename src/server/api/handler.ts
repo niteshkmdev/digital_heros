@@ -5,6 +5,7 @@ import { can, type PermissionCheck } from '@/lib/access';
 import { auth as betterAuth } from '@/server/auth';
 import type { SessionUser } from '@/server/auth/session';
 import { ApiError, invalid, badRequest, forbidden, unauthorized, type FieldErrors } from './errors';
+import { clientIp, enforceLimit, WRITE_LIMIT, type Limit } from './rate-limit';
 
 /**
  * Wraps a route handler so every route behaves the same way:
@@ -15,6 +16,7 @@ import { ApiError, invalid, badRequest, forbidden, unauthorized, type FieldError
  * - `auth` checks the session before anything else: 'user' (signed in), 'admin',
  *   or a permission such as `{ job: ['update'] }`. 401 without a session, 403 without
  *   the permission. Ownership of customer data is checked in the route with assertOwner().
+ * - changing requests (and any route naming a `limit`) are rate limited per user, or per IP
  */
 type Params = Record<string, string | string[] | undefined>;
 type RouteContext = { params?: Promise<Params> };
@@ -31,7 +33,13 @@ export type HandlerContext<B, Q, A = undefined> = {
   user: A extends AuthRule ? SessionUser : SessionUser | null;
 };
 
-type Config<B extends z.ZodType | undefined, Q extends z.ZodType | undefined, A extends AuthRule | undefined> = { body?: B; query?: Q; auth?: A };
+type Config<B extends z.ZodType | undefined, Q extends z.ZodType | undefined, A extends AuthRule | undefined> = {
+  body?: B;
+  query?: Q;
+  auth?: A;
+  /** overrides the default limit on changing requests; `false` for a route with its own protection */
+  limit?: Limit | false;
+};
 type Out<T> = T extends z.ZodType ? z.infer<T> : undefined;
 
 /** Return this from a handler to choose the status, e.g. 201 after creating something. */
@@ -74,6 +82,8 @@ export function handler<B extends z.ZodType | undefined = undefined, Q extends z
     try {
       // who is asking comes first: no point validating input for someone who may not send it
       const user = await checkAuth(req, config.auth);
+      const limit = config.limit ?? (req.method === 'GET' ? false : WRITE_LIMIT);
+      if (limit) await enforceLimit(limit, user?.id ?? clientIp(req));
       let query: unknown = undefined;
       if (config.query) {
         const parsed = config.query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
@@ -109,7 +119,9 @@ export function handler<B extends z.ZodType | undefined = undefined, Q extends z
       return json({ data: result ?? null }, 200, requestId);
     } catch (error) {
       if (error instanceof ApiError) {
-        return json({ error: { code: error.code, message: error.message, ...(error.fields && { fields: error.fields }) } }, error.status, requestId);
+        const res = json({ error: { code: error.code, message: error.message, ...(error.fields && { fields: error.fields }) } }, error.status, requestId);
+        if (error.retryAfter) res.headers.set('retry-after', String(error.retryAfter));
+        return res;
       }
       // Better Auth calls made from a route (auth().api.*) fail with their own error type;
       // 4xx ones are expected (e.g. email already used) and keep their status and code

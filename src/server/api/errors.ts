@@ -11,6 +11,8 @@ export class ApiError extends Error {
     public readonly code: string,
     message: string,
     public readonly fields?: FieldErrors,
+    /** seconds, sent as Retry-After with a 429 */
+    public readonly retryAfter?: number,
   ) {
     super(message);
     this.name = 'ApiError';

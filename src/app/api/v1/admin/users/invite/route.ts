@@ -1,3 +1,4 @@
+import { LIMITS } from '@/server/api/rate-limit';
 import { z } from 'zod';
 import { ROLE_KEYS } from '@/lib/access';
 import { created, handler } from '@/server/api/handler';
@@ -10,6 +11,6 @@ const Body = z.object({
 });
 
 // POST /api/v1/admin/users/invite: create an account and email a set-password link
-export const POST = handler({ auth: { user: ['create'] }, body: Body }, async ({ body, req }) =>
+export const POST = handler({ limit: LIMITS.mail, auth: { user: ['create'] }, body: Body }, async ({ body, req }) =>
   created(await inviteUser({ ...body, email: body.email.toLowerCase(), role: body.role as 'admin' | 'member' }, req.headers)),
 );

@@ -1,3 +1,6 @@
+import { JsonLd } from '@/lib/seo/json-ld';
+import { pageMeta, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '@/lib/seo/meta';
+import { siteUrl } from '@/server/site-url';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -10,7 +13,7 @@ import { getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = { title: { absolute: 'PressHouse | Labels, race numbers, stamps, trophies and more' } };
+export const metadata: Metadata = pageMeta({ title: SITE_TITLE, description: SITE_DESCRIPTION, path: '/' });
 
 const STEPS = [
   { title: 'Configure', text: 'Size, material and quantity set the price. Volume discounts apply on their own.' },
@@ -35,6 +38,15 @@ async function Storefront() {
 
   return (
     <main>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'Organization', name: SITE_NAME, url: siteUrl(), logo: `${siteUrl()}/icons/icon-512.png`, description: SITE_DESCRIPTION },
+            { '@type': 'WebSite', name: SITE_NAME, url: siteUrl() },
+          ],
+        }}
+      />
       <div className={styles.hero}>
         <div className={styles.heroInner}>
           <div>

@@ -1,11 +1,13 @@
 import 'server-only';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { CSV_LIMITS, parseCsv } from '@/lib/design/csv';
 import { provisionalJobNumber } from '@/lib/checkout';
 import { buildSnapshot, priceQuote, selectionFromSnapshot, SelectionSchema, type OrderSnapshot, type Selection } from '@/lib/pricing';
 import { ApiError, badRequest, invalid, notFound } from '@/server/api/errors';
 import { db, tables } from '@/server/db';
 import { loadForPricing, toPricing } from './catalogue';
+import * as storage from './storage';
 
 const { order, orderItem, design, file, payment } = tables;
 type Actor = { id: string; email: string };
@@ -120,7 +122,13 @@ export async function addItem(actor: Actor, input: z.infer<typeof AddItemSchema>
   let csvFileId: string | null = null;
   if (typeof chosen === 'string' && z.uuid().safeParse(chosen).success) {
     const [f] = await db().select().from(file).where(eq(file.id, chosen));
-    if (f && f.ownerId === actor.id && f.status === 'ready' && f.purpose === 'csv' && print.routeCsv) csvFileId = f.id;
+    if (f && f.ownerId === actor.id && f.status === 'ready' && f.purpose === 'csv' && print.routeCsv) {
+      // refused here, before payment: the print engine would otherwise drop the extra rows
+      const { totalRows } = parseCsv(new TextDecoder().decode(await storage.readObject(f.objectKey)));
+      if (totalRows > CSV_LIMITS.maxRows)
+        throw invalid({ design: [`The list has ${totalRows} rows. The most we can print in one job is ${CSV_LIMITS.maxRows}; split it into two orders.`] });
+      csvFileId = f.id;
+    }
   }
 
   await placeItem(actor, {

@@ -1,3 +1,4 @@
+import { LIMITS } from '@/server/api/rate-limit';
 import { z } from 'zod';
 import { UPLOADABLE_PURPOSES } from '@/lib/files';
 import { created, handler } from '@/server/api/handler';
@@ -12,4 +13,4 @@ const Body = z.object({
 });
 
 // POST /api/v1/files: check the request, record a pending file, return a signed link to PUT it to
-export const POST = handler({ auth: 'user', body: Body }, async ({ body, user }) => created(await createUpload(user, body)));
+export const POST = handler({ limit: LIMITS.upload, auth: 'user', body: Body }, async ({ body, user }) => created(await createUpload(user, body)));

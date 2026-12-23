@@ -1,5 +1,9 @@
+import type { Metadata } from 'next';
+import { PRIVATE } from '@/lib/seo/meta';
 import { Logo } from '@/components/Logo';
 import styles from '@/styles/modules/pages/auth.module.css';
+
+export const metadata: Metadata = { robots: PRIVATE };
 
 /**
  * Sign in, create account and password reset (Design/login.html and friends):

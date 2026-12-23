@@ -59,7 +59,6 @@ export function LoginForm() {
         <span>
           New here? <Link href="/register">Create an account</Link>
         </span>
-        <span className={styles.muted}>Staff sign in here too.</span>
       </p>
     </>
   );

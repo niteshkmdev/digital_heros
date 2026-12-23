@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/seo/meta';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -7,7 +8,11 @@ import { getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export const metadata: Metadata = { title: 'All products', description: 'Every product, with any size or option it supports, priced live with GST.' };
+export const metadata: Metadata = pageMeta({
+  title: 'All products',
+  description: 'Stickers, labels, race numbers, MTB boards, stamps, trophies and laser-cut work, in any size or option we offer, priced live with GST.',
+  path: '/products',
+});
 
 async function Tiles() {
   const [divisions, showcase] = await Promise.all([getCatalogue(), getShowcase()]);

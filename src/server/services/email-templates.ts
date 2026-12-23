@@ -74,7 +74,7 @@ export function authEmail(kind: AuthEmailKind, name: string, url: string) {
 /* ---------- notification emails (D91, D92) ---------- */
 
 export type CustomerKind = 'order_paid' | 'proof_ready' | 'job_production' | 'job_completed' | 'job_on_hold' | 'job_cancelled';
-export type StaffKind = 'staff_new_order' | 'staff_approved' | 'staff_changes';
+export type StaffKind = 'staff_new_order' | 'staff_approved' | 'staff_changes' | 'staff_mismatch';
 export type NoticeKind = CustomerKind | StaffKind;
 
 /** What a notice needs. Only the fields a kind uses have to be set. */
@@ -92,6 +92,8 @@ export type NoticeData = {
   /** the customer's message when they ask for changes */
   message?: string | null;
   customer?: string;
+  /** what the gateway reported, when it is not what the order asked for */
+  received?: string;
   url: string;
 };
 
@@ -173,6 +175,17 @@ export function noticeEmail(kind: NoticeKind, d: NoticeData) {
           paragraphs: [`${d.customer ?? 'A customer'} paid for order ${d.orderNumber}.`],
           lines: (d.jobs ?? []).map((j) => `${j.jobNumber}: ${j.product} × ${j.qty}`),
           button: { label: 'Open jobs', url: d.url },
+        }),
+      };
+    case 'staff_mismatch':
+      return {
+        subject: `Payment mismatch on order ${d.orderNumber}`,
+        ...shell({
+          paragraphs: [
+            `A payment from ${d.customer ?? 'a customer'} does not match order ${d.orderNumber}. The order asked for ${d.total}; the gateway reported ${d.received}.`,
+            'The order was not marked paid. Check the payment in Razorpay, then refund it or contact the customer.',
+          ],
+          button: { label: 'Open the dashboard', url: d.url },
         }),
       };
     case 'staff_approved':

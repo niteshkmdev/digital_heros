@@ -16,6 +16,7 @@ import { templateToScene, type Placeholder, type TemplateDocument } from '@/lib/
 import { UploadError, fileLink, uploadFile } from '@/lib/upload';
 import styles from '@/styles/modules/pages/admin.module.css';
 import { CheckField, NumField, Select, TextField } from './editor/fields';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Product = { id: string; name: string };
 type Detail = { id: string; productId: string; status: 'draft' | 'live' | 'archived'; document: TemplateDocument; problems: string[] };
@@ -244,7 +245,7 @@ export function TemplateEditor({ id }: { id: string | null }) {
   };
 
   if (loadError) return <p className={styles.alert}>{loadError}</p>;
-  if (!doc) return <p className={styles.note}>Loading…</p>;
+  if (!doc) return <Skeleton shape="detail" />;
   const err = errors?.fields ?? {};
   const presets = product?.sizing.mode === 'preset' ? product.sizing.presets : [];
 
@@ -520,7 +521,7 @@ export function TemplateEditor({ id }: { id: string | null }) {
         <Button kind="quiet" onClick={() => (dirty ? setConfirm('leave') : router.push('/admin/templates'))}>
           {dirty ? 'Discard' : 'Back'}
         </Button>
-        <Button icon={<Save size={16} aria-hidden />} onClick={save} disabled={busy || !dirty}>
+        <Button busy={busy} icon={<Save size={16} aria-hidden />} onClick={save} disabled={busy || !dirty}>
           {busy ? 'Saving…' : 'Save template'}
         </Button>
       </div>

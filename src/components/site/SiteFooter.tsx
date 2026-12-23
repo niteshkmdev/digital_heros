@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import { Logo } from '@/components/Logo';
 import styles from '@/styles/modules/components/site-shell.module.css';
-import type { NavProduct } from './SiteHeader';
 
 /** The site footer (D97). Server-rendered; the product list comes from the cached catalogue. */
-export function SiteFooter({ products }: { products: NavProduct[] }) {
+export function SiteFooter({ divisions }: { divisions: { slug: string; name: string }[] }) {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerGrid}>
@@ -15,9 +14,9 @@ export function SiteFooter({ products }: { products: NavProduct[] }) {
         <nav aria-label="Products">
           <h2 className={styles.footerHead}>Products</h2>
           <ul>
-            {products.map((p) => (
-              <li key={p.slug}>
-                <Link href={`/products/${p.slug}`}>{p.name}</Link>
+            {divisions.map((d) => (
+              <li key={d.slug}>
+                <Link href={`/products#d-${d.slug}`}>{d.name}</Link>
               </li>
             ))}
           </ul>

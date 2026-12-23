@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { insideSafe } from '@/lib/design/geometry';
+import { ART, artSvg } from './art';
 import { DIVISIONS, PRODUCTS, TAX_CLASSES } from './data';
 
 const unique = (list: string[]) => new Set(list).size === list.length;
@@ -7,6 +9,13 @@ describe('seed data', () => {
   it('has the six divisions of the PRD, each with a live product', () => {
     expect(DIVISIONS.map((d) => d.slug)).toEqual(['labels', 'numbers', 'mtb', 'stamps', 'trophies', 'laser']);
     for (const d of DIVISIONS) expect(PRODUCTS.some((p) => p.division === d.slug && p.status === 'live')).toBe(true);
+  });
+
+  it('has a drawing for every template, and no drawing without one', () => {
+    const slugs = PRODUCTS.flatMap((p) => p.templates.map((t) => t.slug));
+    expect(unique(slugs)).toBe(true);
+    expect(Object.keys(ART).sort()).toEqual([...slugs].sort());
+    for (const p of PRODUCTS) for (const t of p.templates) expect(artSvg(t.slug, t.widthMm, t.heightMm, p.print.bleedMm)).not.toMatch(/NaN|undefined|<text/);
   });
 
   it('has exactly one default tax class', () => {
@@ -56,12 +65,22 @@ describe('seed data', () => {
       expect(p.qty.def).toBeLessThanOrEqual(p.qty.max);
     });
 
+    it('keeps every placeholder inside the safe area, so a template saves without edits', () => {
+      for (const t of p.templates) {
+        const scene = { widthMm: t.widthMm, heightMm: t.heightMm, shape: t.shape ?? 'rect', safeMm: p.print.safeMm, bleedMm: p.print.bleedMm, cornerMm: 0 };
+        const outside = t.placeholders.filter((x) => !insideSafe(scene, { xMm: x.x, yMm: x.y, widthMm: x.w, heightMm: x.h, rotationDeg: 0 }));
+        expect(outside.map((x) => `${t.slug}.${x.key}`)).toEqual([]);
+      }
+    });
+
     it('has placeholders that sit inside their template with sane sizes', () => {
       for (const t of p.templates) {
         expect(unique(t.placeholders.map((x) => x.key))).toBe(true);
         for (const x of t.placeholders) {
           expect(x.x).toBeGreaterThanOrEqual(0);
           expect(x.x + x.w).toBeLessThanOrEqual(t.widthMm);
+          expect(x.y).toBeGreaterThanOrEqual(0);
+          expect(x.y + x.h).toBeLessThanOrEqual(t.heightMm);
           expect(x.minPt).toBeLessThanOrEqual(x.sizePt);
           expect(x.sizePt).toBeLessThanOrEqual(x.maxPt);
         }

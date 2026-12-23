@@ -4,6 +4,7 @@ import { UploadView } from '@/components/site/UploadView';
 import { selectionFromParams } from '@/lib/shop-url';
 import { getCatalogue, getPublicProduct } from '@/server/services/catalogue';
 import styles from '@/styles/modules/pages/storefront.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = {
   title: 'Upload artwork',
@@ -26,7 +27,7 @@ export default function UploadPage(props: PageProps<'/upload'>) {
     <main className={styles.narrow}>
       <h1 className={styles.h1}>Upload finished artwork</h1>
       <p className={styles.lead}>PDF, AI, SVG, PNG or JPG. Staff check every file before your proof.</p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Loader {...props} />
       </Suspense>
     </main>

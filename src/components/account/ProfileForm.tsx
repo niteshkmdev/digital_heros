@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { apiCall, ApiClientError } from '@/lib/api-client';
 import styles from '@/styles/modules/pages/account.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Profile = {
   name: string;
@@ -43,7 +44,7 @@ export function ProfileForm() {
       .catch(() => setMessage({ ok: false, text: 'We could not load your profile.' }));
   }, []);
 
-  if (!form) return <p className={message ? styles.alert : styles.note}>{message?.text ?? 'Loading…'}</p>;
+  if (!form) return message ? <p className={styles.alert}>{message?.text}</p> : <Skeleton shape="form" />;
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f!, [k]: e.target.value }));
 
   const save = async () => {
@@ -117,7 +118,7 @@ export function ProfileForm() {
           {message.text}
         </p>
       )}
-      <Button type="submit" disabled={busy}>
+      <Button busy={busy} type="submit">
         {busy ? 'Saving…' : 'Save'}
       </Button>
     </form>

@@ -67,7 +67,8 @@ export function Designer({ product, templates, assets }: Props) {
     const sel = selectionFromParams(pricing, params);
     const q = priceQuote(pricing, sel);
     const size = q.ok ? { widthMm: q.widthMm, heightMm: q.heightMm } : { widthMm: 100, heightMm: 100 };
-    const t = templates.find((x) => q.ok && x.sizePresetCode && x.sizePresetCode === q.presetCode) ?? templates.find((x) => sameSize(x.widthMm, size.widthMm) && sameSize(x.heightMm, size.heightMm)) ?? templates[0] ?? null;
+    // a gallery link can name the template to start from
+    const t = templates.find((x) => x.id === params.get('template')) ?? templates.find((x) => q.ok && x.sizePresetCode && x.sizePresetCode === q.presetCode) ?? templates.find((x) => sameSize(x.widthMm, size.widthMm) && sameSize(x.heightMm, size.heightMm)) ?? templates[0] ?? null;
     return { sel, templateId: t?.id ?? null, scene: t ? fitSceneToSize(t.scene, size.widthMm, size.heightMm) : blankScene(size, print) };
   }, [pricing, templates, print, params]);
 
@@ -100,7 +101,7 @@ export function Designer({ product, templates, assets }: Props) {
 
   /* ----- restore: a saved design, else the browser draft ----- */
   const wantedDesign = params.get('design');
-  const linked = params.has('qty');
+  const linked = params.has('qty') || params.has('template');
   useEffect(() => {
     let cancelled = false;
     (async () => {

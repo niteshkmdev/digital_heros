@@ -54,7 +54,7 @@ export function RegisterForm() {
           autoComplete="new-password"
           hint="At least 8 characters."
         />
-        <Button type="submit" block icon={<UserPlus size={18} aria-hidden />} disabled={busy}>
+        <Button busy={busy} type="submit" block icon={<UserPlus size={18} aria-hidden />}>
           {busy ? 'Creating account…' : 'Create account'}
         </Button>
       </form>

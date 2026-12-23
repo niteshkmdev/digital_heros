@@ -5,6 +5,10 @@
   margin: 0 auto;
   padding: 24px 16px 64px;
 }
+/* single-column form pages: an 820px column plus the side padding, centred by .page's auto margin */
+.narrow {
+  max-width: 852px;
+}
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -215,9 +219,13 @@
 .tabsRow {
   display: flex;
   gap: 4px;
+  /* many tabs scroll sideways on a phone instead of wrapping their labels */
+  overflow-x: auto;
   border-bottom: 1px solid var(--color-line);
 }
 .tab {
+  flex: none;
+  white-space: nowrap;
   padding: 10px 16px;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -538,6 +546,10 @@
 .inline > :first-child {
   flex: 1;
 }
+/* a small button beside an input is made as tall as the input */
+.inline > button {
+  min-height: 44px;
+}
 .listBlock {
   display: grid;
   gap: 8px;
@@ -600,7 +612,6 @@
 .formCard {
   display: grid;
   gap: 12px;
-  max-width: 820px;
   padding: 16px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
@@ -668,7 +679,8 @@
 }
 .kpiValue {
   font-family: var(--font-head);
-  font-size: 1.5rem;
+  /* smaller on a phone so a rupee total does not break mid-number */
+  font-size: clamp(1.0625rem, 5.5vw, 1.5rem);
   font-weight: 800;
   overflow-wrap: anywhere;
 }

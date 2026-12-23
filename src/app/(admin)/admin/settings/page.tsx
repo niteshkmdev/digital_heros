@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { SettingsView } from '@/components/admin/SettingsView';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -20,7 +21,7 @@ export default function SettingsPage() {
           <p className={styles.sub}>Lists and rules you can change without a developer.</p>
         </div>
       </div>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="form" />}>
         <Gate />
       </Suspense>
     </main>

@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, FileStack, LayoutDashboard, LayoutTemplate, LogOut, Menu, Package, Settings, UserCircle, Users, X } from 'lucide-react';
+import { BarChart3, FileStack, LayoutDashboard, LayoutTemplate, LogOut, Menu, Package, Store, Settings, UserCircle, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -39,8 +39,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 /**
- * The console frame (D81). From 1024 px the sidebar is an icon bar that opens to labels on hover or focus and is never
- * hidden; below 1024 px it is a drawer from the left. Items a role cannot open are left out; the server still checks.
+ * The console frame (D81). From 1024 px the sidebar is always open at full width; below 1024 px it is a drawer from the left. Items a role cannot open are left out; the server still checks.
  */
 export function AdminShell({ user, children }: { user: { name: string; role: string }; children: ReactNode }) {
   const path = usePathname();
@@ -105,6 +104,7 @@ export function AdminShell({ user, children }: { user: { name: string; role: str
         </nav>
         <div className={styles.foot}>
           <Link href="/" className={styles.link} onClick={() => setOpen(false)} title="Back to the shop">
+            <Store size={18} aria-hidden />
             <span className={styles.label}>Back to the shop</span>
           </Link>
           <button type="button" className={styles.link} onClick={leave} title="Sign out">

@@ -9,10 +9,22 @@ const classes = ({ kind = 'primary', size = 'md', block }: Look, extra?: string)
   cx(styles.button, styles[kind], size === 'sm' && styles.small, block && styles.block, extra);
 
 /** An action. Magenta (primary) is for the one main action on a screen. */
-export function Button({ kind, size, block, icon, className, children, type = 'button', ...rest }: Look & ComponentProps<'button'>) {
+export function Button({
+  kind,
+  size,
+  block,
+  icon,
+  busy,
+  className,
+  children,
+  type = 'button',
+  disabled,
+  ...rest
+}: Look & { busy?: boolean } & ComponentProps<'button'>) {
   return (
-    <button type={type} className={classes({ kind, size, block }, className)} {...rest}>
-      {icon}
+    // busy: spinner in place of the icon, and no second press while the first is still running
+    <button type={type} className={classes({ kind, size, block }, className)} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+      {busy ? <span className={styles.spinner} aria-hidden /> : icon}
       <span>{children}</span>
     </button>
   );

@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Designer } from '@/components/design/Designer';
 import { getPublicProduct } from '@/server/services/catalogue';
 import { getProductTemplates } from '@/server/services/templates';
 import styles from '@/styles/modules/pages/design.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Design online' };
 
@@ -13,6 +15,8 @@ async function Loader({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const product = await getPublicProduct(slug);
   if (!product || !product.routes.designer) notFound();
+  // signing the background links uses random ids, so this part is per request
+  await connection();
   const { templates, assets } = await getProductTemplates(slug);
   return (
     <>
@@ -25,7 +29,7 @@ async function Loader({ params }: { params: Promise<{ slug: string }> }) {
 export default function DesignPage({ params }: PageProps<'/design/[slug]'>) {
   return (
     <main className={styles.page}>
-      <Suspense fallback={<p className={styles.loading}>Loading the designer…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Loader params={params} />
       </Suspense>
     </main>

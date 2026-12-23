@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/format';
 import { PRESET_LABELS, PRESETS, presetRange, todayIn, type Preset, type Range } from '@/lib/reports';
 import type { getReport } from '@/server/services/reports';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof getReport>>;
 const MONTH = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -57,7 +58,7 @@ export function ReportsView() {
           {error}
         </p>
       )}
-      {!data && !error && <p className={styles.note}>Loading…</p>}
+      {!data && !error && <Skeleton shape="stats" />}
       {data && (
         <>
           <ul className={styles.kpis} aria-label="Totals">

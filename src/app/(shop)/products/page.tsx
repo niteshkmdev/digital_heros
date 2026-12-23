@@ -5,6 +5,7 @@ import { ProductTile } from '@/components/site/Tiles';
 import { getCatalogue } from '@/server/services/catalogue';
 import { getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'All products', description: 'Every product, with any size or option it supports, priced live with GST.' };
 
@@ -44,7 +45,7 @@ export default function ProductsPage() {
         <p>Comparing products? Price any product and option in one place, with GST.</p>
         <Link href="/calculator">Open the price calculator</Link>
       </div>
-      <Suspense fallback={<p>Loading products…</p>}>
+      <Suspense fallback={<Skeleton shape="grid" />}>
         <Tiles />
       </Suspense>
     </main>

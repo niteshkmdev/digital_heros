@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { DashboardView } from '@/components/admin/DashboardView';
 import { requireAdmin } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
@@ -26,7 +27,7 @@ async function Gate() {
 export default function AdminHome() {
   return (
     <main className={styles.page}>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="stats" />}>
         <Gate />
       </Suspense>
     </main>

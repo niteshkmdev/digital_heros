@@ -4,6 +4,7 @@ import { CalculatorView } from '@/components/site/CalculatorView';
 import { getCatalogue, getPublicProduct } from '@/server/services/catalogue';
 import { selectionFromParams } from '@/lib/shop-url';
 import styles from '@/styles/modules/pages/storefront.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Price calculator', description: 'Price any product and option with GST. No account needed.' };
 
@@ -22,7 +23,7 @@ export default function CalculatorPage(props: PageProps<'/calculator'>) {
     <main className={styles.page}>
       <h1 className={styles.h1}>Price calculator</h1>
       <p className={styles.lead}>Every product and option, with GST. No account needed.</p>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Loader {...props} />
       </Suspense>
     </main>

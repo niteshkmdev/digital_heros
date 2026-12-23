@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { OrderView } from '@/components/shop/OrderView';
 import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/commerce.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Your order' };
 
@@ -16,7 +17,7 @@ export default function OrderPage({ params }: PageProps<'/orders/[number]'>) {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Your order</h1>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="list" />}>
         <Gate params={params} />
       </Suspense>
     </main>

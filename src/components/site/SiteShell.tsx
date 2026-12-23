@@ -9,7 +9,7 @@ import styles from '@/styles/modules/components/site-shell.module.css';
 export async function SiteShell({ children }: { children: React.ReactNode }) {
   const divisions = await getCatalogue();
   const products: NavProduct[] = divisions.flatMap((d) =>
-    d.products.map((p) => ({ slug: p.slug, name: p.name, fromLabel: p.fromUnitPaise ? formatMoney(p.fromUnitPaise) : null })),
+    d.products.map((p) => ({ group: d.name, slug: p.slug, name: p.name, fromLabel: p.fromUnitPaise ? formatMoney(p.fromUnitPaise) : null })),
   );
   return (
     <div className={styles.frame}>
@@ -23,7 +23,7 @@ export async function SiteShell({ children }: { children: React.ReactNode }) {
       <div id="main" tabIndex={-1} className={styles.content}>
         {children}
       </div>
-      <SiteFooter products={products} />
+      <SiteFooter divisions={divisions.filter((d) => d.products.length > 0).map((d) => ({ slug: d.slug, name: d.name }))} />
     </div>
   );
 }

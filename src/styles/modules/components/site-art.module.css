@@ -52,3 +52,17 @@
   transform-origin: left top;
   margin-left: 6px;
 }
+
+/* product pictures fill the whole tile */
+.photo {
+  background: var(--color-sheet);
+}
+.photo .drawing {
+  width: 100%;
+  height: 100%;
+  filter: none;
+}
+:global(a:hover) > .photo .drawing,
+:global(a:focus-visible) > .photo .drawing {
+  transform: scale(1.05);
+}

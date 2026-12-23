@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ProfileForm } from '@/components/account/ProfileForm';
 import { requireUser } from '@/server/auth/session';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Profile' };
 
@@ -13,7 +14,7 @@ async function Gate() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Loading…</p>}>
+    <Suspense fallback={<Skeleton shape="form" />}>
       <Gate />
     </Suspense>
   );

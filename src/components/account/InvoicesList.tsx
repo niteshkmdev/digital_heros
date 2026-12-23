@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/format';
 import type { listInvoices } from '@/server/services/account';
 import styles from '@/styles/modules/pages/account.module.css';
 import { DATE } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof listInvoices>>;
 
@@ -36,7 +37,7 @@ export function InvoicesList() {
     }
   };
 
-  if (!data) return <p className={error ? styles.alert : styles.note}>{error ?? 'Loading…'}</p>;
+  if (!data) return error ? <p className={styles.alert}>{error}</p> : <Skeleton shape="list" />;
   if (data.invoices.length === 0)
     return (
       <div className={styles.empty}>
@@ -62,7 +63,7 @@ export function InvoicesList() {
             </div>
             <span className={styles.note}>GST included {formatMoney(i.taxPaise)}</span>
             <span className={styles.money}>{formatMoney(i.totalPaise)}</span>
-            <Button kind="secondary" size="sm" icon={<Download size={15} aria-hidden />} disabled={busy === i.orderNumber} onClick={() => open(i.orderNumber)}>
+            <Button kind="secondary" size="sm" icon={<Download size={15} aria-hidden />} busy={busy === i.orderNumber} onClick={() => open(i.orderNumber)}>
               Download
             </Button>
           </li>

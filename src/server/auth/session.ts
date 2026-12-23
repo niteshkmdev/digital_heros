@@ -13,7 +13,9 @@ export type SessionUser = Session['user'];
  * Reads headers(), so callers must sit inside <Suspense> under Cache Components.
  */
 export const getSession = cache(async (): Promise<Session | null> => {
-  return auth().api.getSession({ headers: await headers() });
+  // headers() first: auth() may read the clock when it first builds, which prerendering forbids
+  const requestHeaders = await headers();
+  return auth().api.getSession({ headers: requestHeaders });
 });
 
 /** Pages for signed-in people. Not signed in: go to the sign-in page, then come back. */

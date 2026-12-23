@@ -53,7 +53,7 @@ export function StageDialog({ job, to, onClose, onDone }: { job: JobRef; to: Sta
           <DialogClose asChild>
             <Button kind="quiet">Cancel</Button>
           </DialogClose>
-          <Button onClick={go} disabled={busy}>
+          <Button busy={busy} onClick={go}>
             {busy ? 'Moving…' : 'Move job'}
           </Button>
         </>
@@ -126,7 +126,7 @@ export function FlagDialog({ job, flag, onClose, onDone }: { job: JobRef; flag: 
           <DialogClose asChild>
             <Button kind="quiet">Keep as is</Button>
           </DialogClose>
-          <Button kind={flag === 'cancelled' ? 'danger' : 'primary'} onClick={go} disabled={busy}>
+          <Button kind={flag === 'cancelled' ? 'danger' : 'primary'} onClick={go} busy={busy}>
             {copy?.verb}
           </Button>
         </>

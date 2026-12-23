@@ -7,6 +7,7 @@ import { STAGE_LABELS, STAGES, type Stage } from '@/lib/jobs';
 import type { getDashboard } from '@/server/services/admin-dashboard';
 import styles from '@/styles/modules/pages/admin.module.css';
 import { StageBadge } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof getDashboard>>;
 type Line = Data['latest'][number];
@@ -21,7 +22,7 @@ export function DashboardView() {
       .catch(() => setFailed(true));
   }, []);
   if (failed) return <p className={styles.alert}>We could not load the dashboard.</p>;
-  if (!data) return <p className={styles.note}>Loading…</p>;
+  if (!data) return <Skeleton shape="stats" />;
 
   return (
     <div className={styles.stack}>

@@ -4,6 +4,7 @@ import { AccountNav } from '@/components/account/AccountNav';
 import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/account.module.css';
 import { VerifyEmailBanner } from './VerifyEmailBanner';
+import { PageSkeleton } from '@/components/ui/Skeleton';
 
 /**
  * Account pages need a signed-in user (customer or admin). Checked on the server
@@ -26,7 +27,7 @@ async function AccountGate({ children }: { children: React.ReactNode }) {
 export default function AccountLayout({ children }: LayoutProps<'/'>) {
   return (
     <SiteShell>
-      <Suspense fallback={<p className="px-4 py-12 text-center text-ink-2">Loading your account…</p>}>
+      <Suspense fallback={<PageSkeleton shape="list" label="Loading your account" />}>
         <AccountGate>{children}</AccountGate>
       </Suspense>
     </SiteShell>

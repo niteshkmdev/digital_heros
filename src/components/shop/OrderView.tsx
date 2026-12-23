@@ -10,6 +10,7 @@ import { formatMoney } from '@/lib/format';
 import { FLAG_LABELS, STAGE_LABELS, type Flag, type Stage } from '@/lib/jobs';
 import type { getOrderByNumber } from '@/server/services/checkout';
 import styles from '@/styles/modules/pages/commerce.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const STEPS: Stage[] = ['order', 'artwork', 'proof', 'production', 'completed'];
 type Order = Awaited<ReturnType<typeof getOrderByNumber>>;
@@ -39,7 +40,7 @@ export function OrderView({ number }: { number: string }) {
   };
 
   if (error && !order) return <p className={styles.alert}>{error}</p>;
-  if (!order) return <p className={styles.note}>Loading your order…</p>;
+  if (!order) return <Skeleton shape="list" />;
   return (
     <div className={styles.stack}>
       <p className={styles.ok} role="status">
@@ -95,7 +96,7 @@ export function OrderView({ number }: { number: string }) {
       )}
       <div className={styles.actions}>
         {order.invoice?.fileId && (
-          <Button kind="secondary" icon={<Download size={16} aria-hidden />} onClick={invoice} disabled={busy}>
+          <Button kind="secondary" icon={<Download size={16} aria-hidden />} onClick={invoice} busy={busy}>
             Download invoice {order.invoice.number}
           </Button>
         )}

@@ -10,6 +10,7 @@ import { apiCall, ApiClientError } from '@/lib/api-client';
 import type { ProductDocument } from '@/lib/catalogue/document';
 import { formatMoney } from '@/lib/format';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Row = {
   id: string;
@@ -84,7 +85,7 @@ export function ProductsList() {
         />
       </div>
       {error && <p className={styles.alert}>{error}</p>}
-      {!rows && !error && <p className={styles.note}>Loading…</p>}
+      {!rows && !error && <Skeleton shape="table" />}
       {rows && shown.length === 0 && (
         <div className={styles.empty}>
           <p>No products match.</p>
@@ -108,7 +109,7 @@ export function ProductsList() {
               <ButtonLink href={`/admin/products/${r.id}`} kind="secondary" size="sm">
                 Edit
               </ButtonLink>
-              <Button kind="quiet" size="sm" disabled={busy === r.id} onClick={() => duplicate(r)}>
+              <Button kind="quiet" size="sm" busy={busy === r.id} onClick={() => duplicate(r)}>
                 Duplicate
               </Button>
             </div>

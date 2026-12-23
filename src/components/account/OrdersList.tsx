@@ -8,6 +8,7 @@ import { OPEN_VIEWS, VIEW_LABELS, type OrdersView } from '@/lib/account';
 import type { listJobs } from '@/server/services/account';
 import styles from '@/styles/modules/pages/account.module.css';
 import { JobTable } from './JobTable';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof listJobs>>;
 
@@ -49,7 +50,7 @@ export function OrdersList() {
         ))}
       </div>
       {failed && <p className={styles.alert}>We could not load your orders.</p>}
-      {!data && !failed && <p className={styles.note}>Loading…</p>}
+      {!data && !failed && <Skeleton shape="list" />}
       {data && data.jobs.length === 0 && (
         <div className={styles.empty}>
           <p>{view === 'all' ? 'No orders yet. Your first order appears here with its status and invoice.' : 'Nothing here.'}</p>

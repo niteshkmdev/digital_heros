@@ -152,6 +152,18 @@ export async function getProductTemplates(slug: string) {
   return { templates: found.templates, assets };
 }
 
+/** A short-lived link to a background that a live template uses; any other file is "not found". */
+export async function templateArtUrl(fileId: string): Promise<string> {
+  const [row] = await db()
+    .select({ key: file.objectKey, name: file.slugName, mime: file.mimeType })
+    .from(file)
+    .innerJoin(template, and(eq(template.backgroundFileId, file.id), eq(template.status, 'live')))
+    .where(and(eq(file.id, fileId), eq(file.status, 'ready'), eq(file.purpose, 'template_background')))
+    .limit(1);
+  if (!row) throw notFound('That picture was not found.');
+  return storage.presignDownload(row.key, { fileName: row.name, disposition: 'inline', contentType: row.mime, expiresInSeconds: DOWNLOAD_URL_SECONDS });
+}
+
 /** One live template, fresh: what a saved design is checked against. */
 export async function loadLiveTemplate(id: string, productId: string): Promise<LoadedTemplate> {
   const [t] = await loadTemplates(and(eq(template.id, id), eq(template.productId, productId), eq(template.status, 'live')));

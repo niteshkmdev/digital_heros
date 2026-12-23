@@ -9,6 +9,7 @@ import type { getOverview } from '@/server/services/account';
 import styles from '@/styles/modules/pages/account.module.css';
 import { JobTable } from './JobTable';
 import { DATE } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Overview = Awaited<ReturnType<typeof getOverview>>;
 
@@ -22,7 +23,7 @@ export function OverviewView() {
       .catch(() => setFailed(true));
   }, []);
   if (failed) return <p className={styles.alert}>We could not load your account.</p>;
-  if (!data) return <p className={styles.note}>Loading…</p>;
+  if (!data) return <Skeleton shape="stats" />;
   const { profile, activeProofs, recent } = data;
 
   return (

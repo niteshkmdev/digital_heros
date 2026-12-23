@@ -2,6 +2,8 @@
   display: grid;
   gap: 4px;
   min-width: 0;
+  /* same as Field: beside a field with a hint, the label and control stay at the top */
+  align-content: start;
 }
 .label {
   font-weight: 600;

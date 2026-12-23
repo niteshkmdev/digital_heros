@@ -51,7 +51,7 @@ export function LoginForm() {
           </label>
           <Link href="/forgot-password">Forgot your password?</Link>
         </div>
-        <Button type="submit" block icon={<LogIn size={18} aria-hidden />} disabled={busy}>
+        <Button busy={busy} type="submit" block icon={<LogIn size={18} aria-hidden />}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

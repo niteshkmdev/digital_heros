@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ProductsList } from '@/components/admin/ProductsList';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Products' };
 
@@ -20,7 +21,7 @@ export default function ProductsPage() {
           <p className={styles.sub}>One product covers every size and option. Its price rules live inside it.</p>
         </div>
       </div>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="table" />}>
         <Gate />
       </Suspense>
     </main>

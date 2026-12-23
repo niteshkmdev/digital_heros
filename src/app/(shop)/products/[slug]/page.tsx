@@ -5,11 +5,12 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Art } from '@/components/site/Art';
 import { Configurator } from '@/components/site/Configurator';
-import { WorkCard } from '@/components/site/Tiles';
+import { TemplateCard } from '@/components/site/Tiles';
 import { selectionFromParams } from '@/lib/shop-url';
 import { getPublicProduct } from '@/server/services/catalogue';
 import { getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export async function generateMetadata({ params }: PageProps<'/products/[slug]'>): Promise<Metadata> {
   const product = await getPublicProduct((await params).slug);
@@ -36,7 +37,7 @@ async function Loader({ params, searchParams }: PageProps<'/products/[slug]'>) {
       </nav>
       <div className={styles.productGrid}>
         <div className={styles.productArt}>
-          <Art svg={hero?.svg ?? null} label={`${product.name}, sample`} widthMm={hero?.widthMm} heightMm={hero?.heightMm} />
+          <Art svg={hero?.mockup ?? null} label={`${product.name}, illustration`} photo />
           <p className={styles.legendRow}>
             <span>Dimensions in millimetres</span>
             <span>Bleed {p.bleedMm} mm</span>
@@ -111,7 +112,7 @@ async function Loader({ params, searchParams }: PageProps<'/products/[slug]'>) {
           </div>
           <div className={styles.tiles}>
             {work.map((w) => (
-              <WorkCard key={w.id} item={w} />
+              <TemplateCard key={w.id} item={w} />
             ))}
           </div>
         </section>
@@ -125,7 +126,7 @@ export default function ProductPage(props: PageProps<'/products/[slug]'>) {
     <Suspense
       fallback={
         <main className={styles.page}>
-          <p>Loading…</p>
+          <Skeleton shape="detail" />
         </main>
       }
     >

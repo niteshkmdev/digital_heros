@@ -7,6 +7,7 @@ import { Dialog, DialogClose } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import { apiCall, ApiClientError } from '@/lib/api-client';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const TABS = [
   { key: 'catalogue', label: 'Catalogue' },
@@ -92,7 +93,7 @@ function Divisions() {
       </div>
       <p className={styles.note}>Product families in the shop menu. Every product belongs to one.</p>
       {!rows ? (
-        <p className={styles.note}>Loading…</p>
+        <Skeleton />
       ) : (
         <ul className={styles.plain}>
           {rows.map((d) => (
@@ -173,7 +174,7 @@ function Lists() {
           {error}
         </p>
       )}
-      {!lists ? <p className={styles.note}>Loading…</p> : lists.map((l) => <ListBlock key={l.id} list={l} run={run} />)}
+      {!lists ? <Skeleton /> : lists.map((l) => <ListBlock key={l.id} list={l} run={run} />)}
       <form
         className={styles.inline}
         onSubmit={(e) => {
@@ -299,7 +300,7 @@ function Tax() {
         </div>
         <p className={styles.note}>The label (for example GST) and rate shown on prices and invoices. One class is the default for new products.</p>
         {!rows ? (
-          <p className={styles.note}>Loading…</p>
+          <Skeleton />
         ) : (
           <ul className={styles.plain}>
             {rows.map((t) => (
@@ -371,7 +372,7 @@ function Business() {
   useEffect(() => {
     apiCall<{ name: string; supportEmail: string; gstin: string | null; invoiceAddress: string }>('/api/v1/admin/settings/business').then(setForm);
   }, []);
-  if (!form) return <p className={styles.note}>Loading…</p>;
+  if (!form) return <Skeleton shape="form" />;
   const set = (k: 'name' | 'supportEmail' | 'gstin' | 'invoiceAddress') => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
 

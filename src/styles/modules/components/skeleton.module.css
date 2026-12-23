@@ -1,0 +1,158 @@
+/* Loading placeholders (section 17). Motion stops under reduced motion (shared/animations.css). */
+.skeleton,
+.inner {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.bone {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  background: var(--color-line);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.page {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+.title {
+  width: 220px;
+  height: 32px;
+}
+.heading {
+  width: 45%;
+  height: 24px;
+}
+.lineWide {
+  width: 80%;
+  height: 14px;
+}
+.lineShort {
+  width: 40%;
+  height: 12px;
+}
+.input {
+  height: 44px;
+}
+.button {
+  width: 140px;
+  height: 44px;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+.field {
+  display: grid;
+  gap: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+.picture {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+}
+.rows {
+  display: grid;
+  gap: 10px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+.stackCell {
+  display: grid;
+  gap: 8px;
+}
+.cell {
+  height: 16px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.detail {
+  display: grid;
+  gap: 14px;
+}
+.stage {
+  width: 100%;
+  min-height: 320px;
+  border-radius: var(--radius-card);
+}
+.console {
+  min-height: 100dvh;
+}
+.side {
+  display: none;
+}
+.navItem {
+  height: 28px;
+}
+
+@media (min-width: 720px) {
+  .tableRow {
+    grid-template-columns: minmax(0, 2fr) 1fr 1fr 90px;
+  }
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 719px) {
+  .tableRow .cell:not(:last-child) {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+@media (min-width: 1024px) {
+  .side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 232px;
+    padding: 20px 16px;
+    border-right: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+  .console > :last-child {
+    margin-left: 232px;
+    width: auto;
+  }
+}

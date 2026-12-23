@@ -13,6 +13,7 @@ import styles from '@/styles/modules/pages/admin.module.css';
 import { JobEmails } from './JobEmails';
 import { JobMenu } from './JobMenu';
 import { DATE_TIME, StageBadge } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Job = Awaited<ReturnType<typeof getJobForStaff>>;
 type Run = Awaited<ReturnType<typeof getRun>>;
@@ -46,7 +47,7 @@ export function JobDetail({ id }: { id: string }) {
   }, [load]);
 
   if (error) return <p className={styles.alert}>{error}</p>;
-  if (!job) return <p className={styles.note}>Loading…</p>;
+  if (!job) return <Skeleton shape="detail" />;
   const proof = job.proofs.find((p) => p.version === shown) ?? job.proofs.at(-1);
   const ref = { id: job.id, jobNumber: job.jobNumber, stage: job.stage, flag: job.flag };
 
@@ -283,7 +284,7 @@ function ProofTools({ job, onDone }: { job: Job; onDone: () => void }) {
       </label>
       <div className={styles.actions}>
         <input ref={input} type="file" hidden accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-        <Button size="sm" icon={<Upload size={15} aria-hidden />} disabled={busy} onClick={() => input.current?.click()}>
+        <Button busy={busy} size="sm" icon={<Upload size={15} aria-hidden />} onClick={() => input.current?.click()}>
           {busy ? 'Working…' : 'Upload a new proof'}
         </Button>
         {job.onlineDesign && (
@@ -365,7 +366,7 @@ function ProductionFiles({ job }: { job: Job }) {
       )}
       {canMake && (
         <div className={styles.actions}>
-          <Button size="sm" icon={<Play size={15} aria-hidden />} disabled={busy} onClick={start}>
+          <Button busy={busy} size="sm" icon={<Play size={15} aria-hidden />} onClick={start}>
             {busy ? 'Making files…' : runs.length > 0 ? 'Make the files again' : 'Make print files'}
           </Button>
         </div>

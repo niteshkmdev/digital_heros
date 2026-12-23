@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { CheckoutForm } from '@/components/shop/CheckoutForm';
 import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/commerce.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Checkout' };
 
@@ -16,7 +17,7 @@ export default function Page() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Checkout</h1>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="form" />}>
         <Gate />
       </Suspense>
     </main>

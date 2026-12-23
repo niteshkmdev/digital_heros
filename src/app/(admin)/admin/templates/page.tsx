@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { TemplatesList } from '@/components/admin/TemplatesList';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Templates' };
 
@@ -20,7 +21,7 @@ export default function TemplatesPage() {
           <p className={styles.sub}>A template is a starting layout for one product. Customers pick one, then edit it in the designer.</p>
         </div>
       </div>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="table" />}>
         <Gate />
       </Suspense>
     </main>

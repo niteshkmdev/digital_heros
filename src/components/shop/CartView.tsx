@@ -8,6 +8,7 @@ import { apiCall, ApiClientError } from '@/lib/api-client';
 import { formatMoney } from '@/lib/format';
 import type { CartView as Cart } from '@/server/services/cart';
 import styles from '@/styles/modules/pages/commerce.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 /** The cart: every line is priced again by the server each time it is read, so what shows is what is charged. */
 export function CartView() {
@@ -53,7 +54,7 @@ export function CartView() {
     }
   };
 
-  if (!cart && !error) return <p className={styles.note}>Loading your cart…</p>;
+  if (!cart && !error) return <Skeleton shape="list" />;
   if (!cart) return <p className={styles.alert}>{error}</p>;
   if (cart.items.length === 0)
     return (

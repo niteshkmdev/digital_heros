@@ -54,7 +54,7 @@ export function JobEmails({ id }: { id: string }) {
             {m.error && <span className={styles.note}>{m.error}</span>}
             <span className={styles.note}>{DATE_TIME.format(new Date(m.at))}</span>
             {m.status !== 'sent' && (
-              <Button kind="secondary" size="sm" disabled={busy === m.id} onClick={() => resend(m)}>
+              <Button busy={busy === m.id} kind="secondary" size="sm" onClick={() => resend(m)}>
                 {busy === m.id ? 'Sending…' : 'Send again'}
               </Button>
             )}

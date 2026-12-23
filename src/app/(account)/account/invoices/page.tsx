@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { InvoicesList } from '@/components/account/InvoicesList';
 import { requireUser } from '@/server/auth/session';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Invoices' };
 
@@ -13,7 +14,7 @@ async function Gate() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Loading…</p>}>
+    <Suspense fallback={<Skeleton shape="list" />}>
       <Gate />
     </Suspense>
   );

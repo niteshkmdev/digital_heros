@@ -1,4 +1,4 @@
-/* Console frame (D81). Below 1024px: top bar and a drawer. From 1024px: an icon bar that opens on hover or focus. */
+/* Console frame (D81). Below 1024px: top bar and a drawer. From 1024px: a fixed, always-open sidebar. */
 .frame {
   min-height: 100dvh;
 }
@@ -132,46 +132,14 @@
     display: none;
   }
   .side {
-    width: 64px;
-    transform: none;
-    overflow: hidden;
-    transition: width 0.15s ease;
-  }
-  /* labels show when the bar is hovered or holds focus, so keyboard users get them too */
-  .side:hover,
-  .side:focus-within {
     width: 232px;
-    box-shadow: 0 8px 24px rgb(23 30 47 / 0.12);
-  }
-  .label,
-  .groupTitle {
-    opacity: 0;
-    white-space: nowrap;
-    transition: opacity 0.1s ease;
-  }
-  .side:hover .label,
-  .side:focus-within .label,
-  .side:hover .groupTitle,
-  .side:focus-within .groupTitle {
-    opacity: 1;
+    transform: none;
+    transition: none;
   }
   .sideHead {
     padding-left: 18px;
-    overflow: hidden;
-  }
-  .sideHead a span {
-    opacity: 0;
-    white-space: nowrap;
-    transition: opacity 0.1s ease;
-  }
-  .side:hover .sideHead a span,
-  .side:focus-within .sideHead a span {
-    opacity: 1;
-  }
-  .link {
-    padding-left: 12px;
   }
   .content {
-    padding-left: 64px;
+    padding-left: 232px;
   }
 }

@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { requireAdmin } from '@/server/auth/session';
+import { ConsoleSkeleton } from '@/components/ui/Skeleton';
 
 /**
  * Every console page is for admins only. The check runs on the server for each
@@ -14,7 +15,7 @@ async function AdminGate({ children }: { children: React.ReactNode }) {
 export default function AdminLayout({ children }: LayoutProps<'/'>) {
   return (
     // the session is read per request, so it streams in behind a boundary (Cache Components)
-    <Suspense fallback={<p className="px-4 py-12 text-center text-ink-2">Checking your access…</p>}>
+    <Suspense fallback={<ConsoleSkeleton />}>
       <AdminGate>{children}</AdminGate>
     </Suspense>
   );

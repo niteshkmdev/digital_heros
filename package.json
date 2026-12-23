@@ -17,7 +17,8 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "node --env-file=.env --import tsx src/server/db/seed/run.ts",
+    "db:seed": "node --conditions=react-server --env-file=.env --import tsx src/server/db/seed/run.ts",
+    "db:seed:demo": "node --env-file=.env --import tsx scripts/seed-demo.ts",
     "db:studio": "drizzle-kit studio",
     "fonts:sync": "node --import tsx scripts/fonts-sync.ts",
     "s3:setup": "node --conditions=react-server --env-file=.env --import tsx scripts/s3-setup.ts"

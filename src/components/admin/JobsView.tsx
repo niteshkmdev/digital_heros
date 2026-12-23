@@ -14,6 +14,7 @@ import styles from '@/styles/modules/pages/admin.module.css';
 import { StageDialog, type JobRef } from './JobDialogs';
 import { JobMenu } from './JobMenu';
 import { DATE, StageBadge } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof listJobs>>;
 type Job = Data['jobs'][number];
@@ -176,7 +177,7 @@ function Table({
   }, [qs, tick]);
 
   if (failed) return <p className={styles.alert}>We could not load the jobs.</p>;
-  if (!data) return <p className={styles.note}>Loading…</p>;
+  if (!data) return <Skeleton shape="table" />;
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return (
     <>
@@ -283,7 +284,7 @@ function Board({ query, tick, reload, stageFilter }: { query: (e: Record<string,
   };
 
   if (failed) return <p className={styles.alert}>We could not load the board.</p>;
-  if (!cols) return <p className={styles.note}>Loading…</p>;
+  if (!cols) return <Skeleton shape="grid" />;
   return (
     <>
       {notice && (

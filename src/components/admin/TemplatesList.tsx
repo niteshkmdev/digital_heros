@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { apiCall, ApiClientError } from '@/lib/api-client';
 import type { TemplateDocument } from '@/lib/design/template';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Row = { id: string; productId: string; product: string; status: 'draft' | 'live' | 'archived'; name: string; widthMm: number; heightMm: number };
 const ALL = 'all';
@@ -63,7 +64,7 @@ export function TemplatesList() {
         />
       </div>
       {error && <p className={styles.alert}>{error}</p>}
-      {!rows && !error && <p className={styles.note}>Loading…</p>}
+      {!rows && !error && <Skeleton shape="table" />}
       {rows && shown.length === 0 && (
         <div className={styles.empty}>
           <p>No templates match.</p>
@@ -87,7 +88,7 @@ export function TemplatesList() {
               <ButtonLink href={`/admin/templates/${r.id}`} kind="secondary" size="sm">
                 Edit
               </ButtonLink>
-              <Button kind="quiet" size="sm" disabled={busy === r.id} onClick={() => duplicate(r)}>
+              <Button kind="quiet" size="sm" busy={busy === r.id} onClick={() => duplicate(r)}>
                 Duplicate
               </Button>
             </div>

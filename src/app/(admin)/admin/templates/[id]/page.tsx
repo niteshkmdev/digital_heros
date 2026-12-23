@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { TemplateEditor } from '@/components/admin/TemplateEditor';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Template' };
 
@@ -17,7 +18,7 @@ async function Gate({ params }: { params: Promise<{ id: string }> }) {
 export default function TemplatePage({ params }: PageProps<'/admin/templates/[id]'>) {
   return (
     <main className={styles.editor}>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Gate params={params} />
       </Suspense>
     </main>

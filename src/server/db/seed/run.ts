@@ -1,10 +1,11 @@
 // npm run db:seed : loads catalogue, templates and settings, then the owner and test customer accounts. Safe to run again:
 // rows are matched on their natural keys (slug, code, key) and updated in place.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { connect, type Db } from '../connect';
 import * as t from '../schema';
+import { artSvg } from './art';
 import { DIVISIONS, PRODUCTS, SETTINGS, SETTINGS_LISTS, TAX_CLASSES, type SeedProduct } from './data';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -163,8 +164,8 @@ async function seedProduct(tx: Tx, p: SeedProduct, divisionId: string, taxClassI
       heightMm: tp.heightMm,
       shape: tp.shape,
       cornerMm: tp.cornerMm ?? 0,
-      // fixed artwork read by templatesFromRows: background colour and locked shapes
-      scene: tp.art ?? {},
+      // the drawing is uploaded after the rows exist (seedArt); this is what shows until then
+      scene: { backgroundColour: '#FFFFFF', shapes: [] },
       sort: i,
     };
     const [{ id: templateId }] = await tx
@@ -290,12 +291,40 @@ function accountsFromEnv(source: NodeJS.ProcessEnv): SeedAccount[] | string {
   const { SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD, SEED_CUSTOMER_EMAIL, SEED_CUSTOMER_PASSWORD } = source;
   if (!SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD || !SEED_CUSTOMER_EMAIL || !SEED_CUSTOMER_PASSWORD)
     return 'SEED_* variables are not set, so no accounts were created.';
-  if (SEED_ADMIN_PASSWORD.length < 8 || SEED_CUSTOMER_PASSWORD.length < 8)
-    return 'SEED_*_PASSWORD must be at least 8 characters, so no accounts were created.';
+  if (SEED_ADMIN_PASSWORD.length < 8 || SEED_CUSTOMER_PASSWORD.length < 8) return 'SEED_*_PASSWORD must be at least 8 characters, so no accounts were created.';
   return [
     { name: 'Shop Owner', email: SEED_ADMIN_EMAIL, password: SEED_ADMIN_PASSWORD, role: 'admin' },
     { name: 'Test Customer', email: SEED_CUSTOMER_EMAIL, password: SEED_CUSTOMER_PASSWORD, role: 'member' },
   ];
+}
+
+/**
+ * Draws each seed template's background (art.ts), stores it like an uploaded one and links it.
+ * An unchanged drawing keeps its file, so saved designs that point at it stay valid.
+ */
+export async function seedArt(db: Db) {
+  // loaded here, not at the top: it needs the S3 settings, and tests of the seed rows must not
+  const { createServerFile } = await import('@/server/services/files');
+  let uploaded = 0;
+  for (const p of PRODUCTS) {
+    const [product] = await db.select({ id: t.product.id }).from(t.product).where(eq(t.product.slug, p.slug));
+    for (const tp of p.templates) {
+      const body = Buffer.from(artSvg(tp.slug, tp.widthMm, tp.heightMm, p.print.bleedMm), 'utf8');
+      const checksum = createHash('sha256').update(body).digest('hex');
+      const [same] = await db
+        .select({ id: t.file.id })
+        .from(t.file)
+        .where(and(eq(t.file.purpose, 'template_background'), eq(t.file.checksum, checksum), eq(t.file.status, 'ready')))
+        .limit(1);
+      const fileId = same?.id ?? (await createServerFile({ purpose: 'template_background', ownerId: null, fileName: `${tp.slug}.svg`, body })).id;
+      if (!same) uploaded++;
+      await db
+        .update(t.template)
+        .set({ backgroundFileId: fileId })
+        .where(and(eq(t.template.productId, product.id), eq(t.template.slug, tp.slug)));
+    }
+  }
+  return uploaded;
 }
 
 // run directly: node --env-file=.env --import tsx src/server/db/seed/run.ts
@@ -309,6 +338,7 @@ if (import.meta.url === `file:///${process.argv[1]?.replaceAll('\\', '/')}` || p
   seed(db)
     .then(async (counts) => {
       console.log('Seeded:', counts);
+      console.log('Template drawings uploaded:', await seedArt(db));
       const accounts = accountsFromEnv(process.env);
       if (typeof accounts === 'string') console.warn(accounts);
       else console.log('Accounts:', await seedAccounts(db, accounts));
@@ -317,5 +347,9 @@ if (import.meta.url === `file:///${process.argv[1]?.replaceAll('\\', '/')}` || p
       console.error('Seed failed:', error);
       process.exitCode = 1;
     })
-    .finally(() => client.end());
+    // the app's own pool (used to store the drawings) has no handle to close, so a finished script exits itself
+    .finally(async () => {
+      await client.end();
+      process.exit();
+    });
 }

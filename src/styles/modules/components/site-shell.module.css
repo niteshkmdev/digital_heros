@@ -221,6 +221,15 @@
   background: var(--color-white);
   box-shadow: var(--shadow-float);
   animation: menuIn 0.14s ease-out;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+.menuLabel {
+  padding: 10px 10px 2px;
+  color: var(--color-ink-2);
+  font: 600 0.6875rem var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .menuItem {
   display: flex;
@@ -387,4 +396,15 @@
   height: 97px;
   border-bottom: 1px solid var(--color-line);
   background: var(--color-white);
+}
+
+/* on the narrowest phones the sign-in link is its icon; the words stay for screen readers */
+@media (max-width: 359px) {
+  .signInText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

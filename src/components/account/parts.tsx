@@ -35,7 +35,7 @@ export function ReorderButton({ jobNumber, size = 'sm' }: { jobNumber: string; s
   };
   return (
     <span className={styles.reorder}>
-      <Button kind="secondary" size={size} icon={<RotateCcw size={15} aria-hidden />} onClick={go} disabled={busy} aria-label={`Reorder job ${jobNumber}`}>
+      <Button busy={busy} kind="secondary" size={size} icon={<RotateCcw size={15} aria-hidden />} onClick={go} aria-label={`Reorder job ${jobNumber}`}>
         {busy ? 'Adding…' : 'Reorder'}
       </Button>
       {error && (

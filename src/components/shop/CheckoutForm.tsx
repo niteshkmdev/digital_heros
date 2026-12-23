@@ -11,6 +11,7 @@ import { DeliverySchema, GstinSchema } from '@/lib/checkout';
 import { formatMoney } from '@/lib/format';
 import type { CartView } from '@/server/services/cart';
 import styles from '@/styles/modules/pages/commerce.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Gateway = { mode: 'razorpay' | 'simulated'; keyId: string; orderId: string; amountPaise: number; currency: 'INR' };
 type Started = { order: { number: string; totalPaise: number }; gateway: Gateway; prefill: { name: string; email: string; contact: string } };
@@ -155,7 +156,7 @@ export function CheckoutForm() {
     }
   };
 
-  if (!cart) return <p className={styles.note}>{message ?? 'Loading…'}</p>;
+  if (!cart) return message ? <p className={styles.note}>{message}</p> : <Skeleton shape="form" />;
   if (cart.items.length === 0)
     return (
       <div className={styles.empty}>
@@ -204,7 +205,7 @@ export function CheckoutForm() {
             {message}
           </p>
         )}
-        <Button type="submit" block disabled={busy} icon={<Lock size={16} aria-hidden />}>
+        <Button busy={busy} type="submit" block icon={<Lock size={16} aria-hidden />}>
           {busy ? 'Opening payment…' : `Pay ${formatMoney(cart.totalPaise)}`}
         </Button>
       </form>

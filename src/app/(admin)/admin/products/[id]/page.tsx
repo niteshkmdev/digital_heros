@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { ProductEditor } from '@/components/admin/ProductEditor';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Product' };
 
@@ -17,7 +18,7 @@ async function Gate({ params }: { params: Promise<{ id: string }> }) {
 export default function ProductPage({ params }: PageProps<'/admin/products/[id]'>) {
   return (
     <main className={styles.editor}>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Gate params={params} />
       </Suspense>
     </main>

@@ -3,7 +3,7 @@
 import { ChevronDown, FileText, LogIn, Menu, ShoppingBag, Truck, Upload, X, ReceiptIndianRupee } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { DropdownMenu, Dialog as D } from 'radix-ui';
 import { Logo } from '@/components/Logo';
 import { signOut, useSession } from '@/lib/auth-client';
@@ -11,7 +11,11 @@ import { can } from '@/lib/access';
 import { cx } from '@/lib/format';
 import styles from '@/styles/modules/components/site-shell.module.css';
 
-export type NavProduct = { slug: string; name: string; fromLabel: string | null };
+export type NavProduct = { group: string; slug: string; name: string; fromLabel: string | null };
+
+/** Products under their division names, in catalogue order. */
+const grouped = (products: NavProduct[]) =>
+  [...new Set(products.map((p) => p.group))].map((group) => ({ group, items: products.filter((p) => p.group === group) }));
 
 const LINKS = [
   { href: '/calculator', label: 'Price calculator' },
@@ -79,13 +83,18 @@ export function SiteHeader({ products }: { products: NavProduct[] }) {
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
               <DropdownMenu.Content className={styles.menu} sideOffset={6} align="start">
-                {products.map((p) => (
-                  <DropdownMenu.Item key={p.slug} asChild className={styles.menuItem}>
-                    <Link href={`/products/${p.slug}`}>
-                      <span>{p.name}</span>
-                      {p.fromLabel && <small>From {p.fromLabel}</small>}
-                    </Link>
-                  </DropdownMenu.Item>
+                {grouped(products).map((g) => (
+                  <DropdownMenu.Group key={g.group}>
+                    <DropdownMenu.Label className={styles.menuLabel}>{g.group}</DropdownMenu.Label>
+                    {g.items.map((p) => (
+                      <DropdownMenu.Item key={p.slug} asChild className={styles.menuItem}>
+                        <Link href={`/products/${p.slug}`}>
+                          <span>{p.name}</span>
+                          {p.fromLabel && <small>From {p.fromLabel}</small>}
+                        </Link>
+                      </DropdownMenu.Item>
+                    ))}
+                  </DropdownMenu.Group>
                 ))}
                 <DropdownMenu.Separator className={styles.menuRule} />
                 <DropdownMenu.Item asChild className={styles.menuItem}>
@@ -136,7 +145,7 @@ export function SiteHeader({ products }: { products: NavProduct[] }) {
             </DropdownMenu.Root>
           ) : (
             <Link href={`/login?next=${encodeURIComponent(path)}`} className={styles.action}>
-              <LogIn size={17} aria-hidden /> Sign in
+              <LogIn size={17} aria-hidden /> <span className={styles.signInText}>Sign in</span>
             </Link>
           )}
           <Link href="/cart" className={styles.action} aria-label={count ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart'}>
@@ -157,11 +166,15 @@ export function SiteHeader({ products }: { products: NavProduct[] }) {
               </D.Close>
             </div>
             <nav aria-label="Menu" className={styles.drawerNav} onClick={(e) => (e.target as HTMLElement).closest('a') && setOpen(false)}>
-              <p className={styles.drawerGroup}>Products</p>
-              {products.map((p) => (
-                <Link key={p.slug} href={`/products/${p.slug}`}>
-                  {p.name}
-                </Link>
+              {grouped(products).map((g) => (
+                <Fragment key={g.group}>
+                  <p className={styles.drawerGroup}>{g.group}</p>
+                  {g.items.map((p) => (
+                    <Link key={p.slug} href={`/products/${p.slug}`}>
+                      {p.name}
+                    </Link>
+                  ))}
+                </Fragment>
               ))}
               <Link href="/products">All products</Link>
               <p className={styles.drawerGroup}>Shop</p>

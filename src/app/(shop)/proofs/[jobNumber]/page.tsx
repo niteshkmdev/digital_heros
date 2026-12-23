@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ProofReview } from '@/components/shop/ProofReview';
 import { requireUser } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/proofs.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Check your proof' };
 
@@ -16,7 +17,7 @@ export default function ProofPage({ params }: PageProps<'/proofs/[jobNumber]'>) 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Check your proof</h1>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="detail" />}>
         <Gate params={params} />
       </Suspense>
     </main>

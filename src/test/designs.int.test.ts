@@ -79,7 +79,8 @@ describe('public templates', () => {
     expect(bib.scene).toMatchObject({ v: 1, widthMm: 210, heightMm: 150, bleedMm: 3, safeMm: 5 });
     const number = bib.scene.elements.find((e: Json) => e.key === 'number');
     expect(number).toMatchObject({ kind: 'text', font: 'Barlow Condensed', weight: 800, csvColumn: 'number', fit: 'shrink' });
-    expect(res.json.data.assets).toEqual({});
+    // the template's drawing comes with a link the guest can load
+    expect(res.json.data.assets[bib.scene.background.fileId]).toMatch(/^https?:/);
   });
   it('404s for a product that is a draft or does not exist', async () => {
     expect((await visitor.request('/api/v1/products/nothing/templates')).status).toBe(404);
@@ -250,7 +251,10 @@ describe('saving a design', () => {
   it('keeps a design that has no template (a blank canvas), when it follows the same rules', async () => {
     const res = await save(
       alice,
-      design((d) => (d.templateId = null)),
+      design((d) => {
+        d.templateId = null;
+        d.scene.background = { colour: '#FFFFFF' }; // a canvas without a template has no template art
+      }),
     );
     expect(res.status, JSON.stringify(res.json)).toBe(201);
     expect(res.json.data.templateId).toBeNull();
@@ -365,6 +369,7 @@ describe('finished artwork instead of a design (D49)', () => {
   const upload = (d: Json, fileId: string | null) => {
     d.scene.elements = [];
     d.templateId = null;
+    d.scene.background = { colour: '#FFFFFF' }; // a canvas without a template has no template art
     d.artworkFileId = fileId;
   };
 

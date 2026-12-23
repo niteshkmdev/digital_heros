@@ -8,6 +8,7 @@ import { apiCall, ApiClientError } from '@/lib/api-client';
 import { FLAG_LABELS, STAGE_LABELS, type Flag, type Stage } from '@/lib/jobs';
 import type { getJobForCustomer } from '@/server/services/jobs';
 import styles from '@/styles/modules/pages/proofs.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Job = Awaited<ReturnType<typeof getJobForCustomer>>;
 
@@ -67,7 +68,7 @@ export function ProofReview({ jobNumber }: { jobNumber: string }) {
   };
 
   if (error && !job) return <p className={styles.alert}>{error}</p>;
-  if (!job) return <p className={styles.note}>Loading your proof…</p>;
+  if (!job) return <Skeleton shape="detail" />;
 
   const proof = job.proofs.find((p) => p.version === shown) ?? job.proofs.at(-1);
   const stage = job.stage as Stage;
@@ -115,7 +116,7 @@ export function ProofReview({ jobNumber }: { jobNumber: string }) {
                 <p className={styles.note}>You are looking at an older version. Your decision is for the latest one.</p>
               )}
               <div className={styles.actions}>
-                <Button icon={<Check size={16} aria-hidden />} onClick={() => decide('approved')} disabled={busy}>
+                <Button icon={<Check size={16} aria-hidden />} onClick={() => decide('approved')} busy={busy}>
                   Approve proof
                 </Button>
                 <Button kind="secondary" icon={<MessageSquareWarning size={16} aria-hidden />} onClick={() => setAsking(true)} disabled={busy}>
@@ -168,7 +169,7 @@ export function ProofReview({ jobNumber }: { jobNumber: string }) {
             <DialogClose asChild>
               <Button kind="quiet">Cancel</Button>
             </DialogClose>
-            <Button onClick={() => decide('changes_requested')} disabled={busy}>
+            <Button onClick={() => decide('changes_requested')} busy={busy}>
               Send to our team
             </Button>
           </>

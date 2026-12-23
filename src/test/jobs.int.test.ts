@@ -196,6 +196,7 @@ describe('supplied artwork', () => {
     const { jobNumber, id } = await newJob((d) => {
       d.scene.elements = [];
       d.templateId = null;
+      d.scene.background = { colour: '#FFFFFF' }; // a canvas without a template has no template art
       d.artworkFileId = art;
     });
     expect(await customerJob(jobNumber).then((r) => r.json.data)).toMatchObject({ stage: 'artwork', proofs: [], canDecide: false });
@@ -248,6 +249,7 @@ describe('staff stage moves', () => {
     const { id } = await newJob((d) => {
       d.scene.elements = [];
       d.templateId = null;
+      d.scene.background = { colour: '#FFFFFF' }; // a canvas without a template has no template art
       d.artworkFileId = art;
     });
     const res = await owner.post(`/api/v1/admin/jobs/${id}/stage`, { to: 'production', reason: 'Skip it' });

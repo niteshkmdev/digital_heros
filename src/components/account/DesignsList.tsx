@@ -11,6 +11,7 @@ import { formatMoney } from '@/lib/format';
 import type { listSavedDesigns } from '@/server/services/account';
 import styles from '@/styles/modules/pages/account.module.css';
 import { DATE } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof listSavedDesigns>>;
 type Saved = Data['designs'][number];
@@ -56,7 +57,7 @@ export function DesignsList() {
     }
   };
 
-  if (!designs) return <p className={error ? styles.alert : styles.note}>{error ?? 'Loading…'}</p>;
+  if (!designs) return error ? <p className={styles.alert}>{error}</p> : <Skeleton shape="grid" />;
   return (
     <div className={styles.stack}>
       <div className={styles.actions}>

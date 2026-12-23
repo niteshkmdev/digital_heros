@@ -1,148 +1,10 @@
 // Seed data: the agreed product model (Plans/01-Product-Model.md) in database shape.
 // Money in paise; discounts and multipliers in basis points; lengths in mm.
 
-type PriceMode = 'none' | 'unit' | 'area' | 'mult' | 'order';
-export type SeedValue = { code: string; label: string; priceMode?: PriceMode; amount?: number; isDefault?: boolean };
-export type SeedOption = {
-  key: string;
-  label: string;
-  type: 'choice' | 'toggle' | 'text' | 'number' | 'file';
-  help?: string;
-  required?: boolean;
-  priceMode?: PriceMode;
-  amount?: number;
-  minValue?: number;
-  maxValue?: number;
-  defaultValue?: number;
-  maxLength?: number;
-  values?: SeedValue[];
-};
-export type SeedPreset = { code: string; label: string; widthMm: number; heightMm: number; priceMode?: PriceMode; amount?: number; isDefault?: boolean };
-export type SeedPlaceholder = {
-  key: string;
-  label: string;
-  text: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  font: string;
-  weight: number;
-  sizePt: number;
-  minPt: number;
-  maxPt: number;
-  colour: string;
-  csvColumn?: string;
-};
-export type SeedTemplate = {
-  slug: string;
-  name: string;
-  widthMm: number;
-  heightMm: number;
-  shape: 'rect' | 'round' | 'oval';
-  cornerMm?: number;
-  /** fixed artwork the customer cannot move: a background colour and shapes, in the shared scene format */
-  art?: { backgroundColour: string; shapes: SeedShape[] };
-  placeholders: SeedPlaceholder[];
-};
-export type SeedShape = {
-  id: string;
-  kind: 'shape';
-  form: 'rect' | 'ellipse' | 'line';
-  xMm: number;
-  yMm: number;
-  widthMm: number;
-  heightMm: number;
-  rotationDeg: number;
-  locked: boolean;
-  fill: string | null;
-  stroke: string | null;
-  strokeMm: number;
-};
-export type SeedProduct = {
-  slug: string;
-  division: string;
-  name: string;
-  summary: string;
-  status: 'draft' | 'live';
-  artKey: string;
-  sizing:
-    | { mode: 'free'; min: [number, number]; max: [number, number]; def: [number, number]; allowSwap: boolean }
-    | { mode: 'preset'; presets: SeedPreset[] }
-    | { mode: 'fixed'; width: number; height: number };
-  print: { bleedMm: number; safeMm: number; dpi: number; designer: boolean; upload: boolean; csv: boolean };
-  price: { basePaise: number; areaRatePaise: number; setupPaise: number; minOrderPaise: number };
-  qty: { min: number; max: number; step: number; def: number };
-  tiers: [minQty: number, discountBp: number][];
-  options: SeedOption[];
-  templates: SeedTemplate[];
-};
+import { print, rupees, v, ph, type SeedProduct } from './kit';
+import { EXTRA_OPTIONS, EXTRA_TEMPLATES, MORE_PRODUCTS } from './more';
 
-const rupees = (r: number) => Math.round(r * 100);
-const v = (code: string, label: string, priceMode: PriceMode = 'none', amount = 0, isDefault = false): SeedValue => ({
-  code,
-  label,
-  priceMode,
-  amount,
-  isDefault,
-});
-const print = (csv = false, bleedMm = 3) => ({ bleedMm, safeMm: 5, dpi: 300, designer: true, upload: true, csv });
-// a text placeholder centred at (cx, cy) as fractions of the trim box
-const ph = (
-  t: { w: number; h: number },
-  key: string,
-  label: string,
-  text: string,
-  cx: number,
-  cy: number,
-  sizePt: number,
-  // `w` here is the box width as a fraction of the template, not millimetres, so it is taken out of the overrides
-  { w: widthFraction = 0.8, ...o }: Partial<SeedPlaceholder> = {},
-): SeedPlaceholder => {
-  const w = Math.round(t.w * widthFraction),
-    h = Math.round(Math.max(sizePt * 0.45, 6));
-  return {
-    key,
-    label,
-    text,
-    x: Math.round(t.w * cx - w / 2),
-    y: Math.round(t.h * cy - h / 2),
-    w,
-    h,
-    font: 'Jost',
-    weight: 600,
-    sizePt,
-    minPt: Math.max(4, Math.round(sizePt * 0.4)),
-    maxPt: Math.round(sizePt * 1.5),
-    colour: '#171E2F',
-    ...o,
-  };
-};
-
-// a locked shape placed by fractions of the trim box, like the placeholders
-const shape = (
-  t: { w: number; h: number },
-  id: string,
-  form: SeedShape['form'],
-  fx: number,
-  fy: number,
-  fw: number,
-  fh: number,
-  o: { fill?: string | null; stroke?: string | null; strokeMm?: number } = {},
-): SeedShape => ({
-  id,
-  kind: 'shape',
-  form,
-  xMm: +(t.w * fx).toFixed(1),
-  yMm: +(t.h * fy).toFixed(1),
-  widthMm: +(t.w * fw).toFixed(1),
-  heightMm: +(t.h * fh).toFixed(1),
-  rotationDeg: 0,
-  locked: true,
-  fill: o.fill ?? null,
-  stroke: o.stroke ?? null,
-  strokeMm: o.strokeMm ?? 0,
-});
+export type { SeedProduct, SeedTemplate } from './kit';
 
 export const DIVISIONS = [
   { slug: 'labels', name: 'Labels and stickers', icon: 'sticker', summary: 'Die-cut and roll labels in vinyl, paper and film.' },
@@ -168,7 +30,7 @@ const paid = { w: 60, h: 40 };
 const cup = { w: 120, h: 150 };
 const plaque = { w: 150, h: 150 };
 
-export const PRODUCTS: SeedProduct[] = [
+const BASE: SeedProduct[] = [
   {
     slug: 'labels',
     division: 'labels',
@@ -215,14 +77,10 @@ export const PRODUCTS: SeedProduct[] = [
         widthMm: honey.w,
         heightMm: honey.h,
         shape: 'oval',
-        art: {
-          backgroundColour: '#F5C400',
-          shapes: [
-            shape(honey, 'ring', 'ellipse', 0.06, 0.08, 0.88, 0.84, { stroke: '#FFFFFF', strokeMm: 1.2 }),
-            shape(honey, 'smile', 'rect', 0.38, 0.8, 0.24, 0.025, { fill: '#171E2F' }),
-          ],
-        },
-        placeholders: [ph(honey, 'brand', 'Brand name', 'HILLSIDE', 0.5, 0.45, 20), ph(honey, 'flavour', 'Flavour', 'wild honey', 0.5, 0.64, 14)],
+        placeholders: [
+          ph(honey, 'brand', 'Brand name', 'HILLSIDE', 0.5, 0.48, 20, { w: 0.6, font: 'Playfair Display', weight: 700, colour: '#5A3400' }),
+          ph(honey, 'flavour', 'Flavour', 'wild honey', 0.5, 0.66, 13, { w: 0.56, font: 'Pacifico', weight: 400, colour: '#8A5200' }),
+        ],
       },
       {
         slug: 'bottle-wrap',
@@ -231,14 +89,10 @@ export const PRODUCTS: SeedProduct[] = [
         heightMm: bottle.h,
         shape: 'rect',
         cornerMm: 3,
-        art: {
-          backgroundColour: '#F5C400',
-          shapes: [
-            shape(bottle, 'rule', 'rect', 0.1, 0.64, 0.8, 0.012, { fill: '#171E2F' }),
-            shape(bottle, 'frame', 'rect', 0.04, 0.08, 0.92, 0.84, { stroke: '#171E2F', strokeMm: 0.6 }),
-          ],
-        },
-        placeholders: [ph(bottle, 'brand', 'Brand name', 'HILLSIDE', 0.5, 0.52, 28), ph(bottle, 'line2', 'Line two', 'cold pressed oil', 0.5, 0.76, 12)],
+        placeholders: [
+          ph(bottle, 'brand', 'Brand name', 'HILLSIDE', 0.5, 0.48, 28, { w: 0.42, font: 'Playfair Display', weight: 700, colour: '#2F4A2A' }),
+          ph(bottle, 'line2', 'Line two', 'cold pressed olive oil', 0.5, 0.72, 11, { w: 0.42, colour: '#5E7338' }),
+        ],
       },
     ],
   },
@@ -290,19 +144,9 @@ export const PRODUCTS: SeedProduct[] = [
         heightMm: bib.h,
         shape: 'rect',
         cornerMm: 4,
-        art: {
-          backgroundColour: '#FFFFFF',
-          shapes: [
-            shape(bib, 'band', 'rect', 0, 0, 1, 0.2, { fill: '#C40F5E' }),
-            shape(bib, 'hole-a', 'ellipse', 0.04, 0.3, 0.04, 0.056, { stroke: '#A9AFBC', strokeMm: 0.6 }),
-            shape(bib, 'hole-b', 'ellipse', 0.92, 0.3, 0.04, 0.056, { stroke: '#A9AFBC', strokeMm: 0.6 }),
-            shape(bib, 'hole-c', 'ellipse', 0.04, 0.88, 0.04, 0.056, { stroke: '#A9AFBC', strokeMm: 0.6 }),
-            shape(bib, 'hole-d', 'ellipse', 0.92, 0.88, 0.04, 0.056, { stroke: '#A9AFBC', strokeMm: 0.6 }),
-          ],
-        },
         placeholders: [
-          ph(bib, 'event', 'Event name', 'Coast Trail Run 2027', 0.5, 0.12, 16, { colour: '#FFFFFF' }),
-          ph(bib, 'number', 'Race number', '1047', 0.5, 0.58, 72, { font: 'Barlow Condensed', weight: 800, csvColumn: 'number' }),
+          ph(bib, 'event', 'Event name', 'Coast Trail Run 2027', 0.5, 0.11, 30, { colour: '#FFFFFF' }),
+          ph(bib, 'number', 'Race number', '1047', 0.5, 0.56, 160, { font: 'Barlow Condensed', weight: 800, csvColumn: 'number' }),
           ph(bib, 'name', 'Rider name', 'Ananya R.', 0.5, 0.86, 16, { w: 0.7, font: 'IBM Plex Sans', csvColumn: 'name' }),
         ],
       },
@@ -342,16 +186,9 @@ export const PRODUCTS: SeedProduct[] = [
         heightMm: plate.h,
         shape: 'rect',
         cornerMm: 12,
-        art: {
-          backgroundColour: '#F5C400',
-          shapes: [
-            shape(plate, 'rim', 'rect', 0.03, 0.03, 0.94, 0.94, { stroke: '#171E2F', strokeMm: 3 }),
-            shape(plate, 'bar', 'rect', 0.12, 0.34, 0.76, 0.012, { fill: '#171E2F' }),
-          ],
-        },
         placeholders: [
-          ph(plate, 'event', 'Event name', 'Ridge Enduro', 0.5, 0.22, 16),
-          ph(plate, 'number', 'Race number', '27', 0.5, 0.66, 90, { font: 'Barlow Condensed', weight: 800, csvColumn: 'number' }),
+          ph(plate, 'event', 'Event name', 'Ridge Enduro', 0.5, 0.14, 30, { colour: '#FFFFFF', font: 'Barlow Condensed', weight: 800 }),
+          ph(plate, 'number', 'Race number', '27', 0.5, 0.65, 230, { font: 'Barlow Condensed', weight: 800, csvColumn: 'number' }),
         ],
       },
     ],
@@ -396,7 +233,6 @@ export const PRODUCTS: SeedProduct[] = [
         heightMm: paid.h,
         shape: 'rect',
         cornerMm: 2,
-        art: { backgroundColour: '#FFFFFF', shapes: [shape(paid, 'frame', 'rect', 0.03, 0.06, 0.94, 0.88, { stroke: '#C40F5E', strokeMm: 0.8 })] },
         placeholders: [
           ph(paid, 'text', 'Stamp text', 'PAID IN FULL', 0.5, 0.5, 12, { colour: '#C40F5E' }),
           ph(paid, 'line2', 'Small line', 'Hillside Stores', 0.5, 0.78, 6, { colour: '#C40F5E' }),
@@ -452,13 +288,6 @@ export const PRODUCTS: SeedProduct[] = [
         heightMm: cup.h,
         shape: 'rect',
         cornerMm: 3,
-        art: {
-          backgroundColour: '#171E2F',
-          shapes: [
-            shape(cup, 'frame', 'rect', 0.06, 0.04, 0.88, 0.92, { stroke: '#F5C400', strokeMm: 0.8 }),
-            shape(cup, 'rule', 'rect', 0.2, 0.44, 0.6, 0.006, { fill: '#F5C400' }),
-          ],
-        },
         placeholders: [
           ph(cup, 'title', 'Award title', 'Champion', 0.5, 0.36, 18, { colour: '#F5C400' }),
           ph(cup, 'winner', 'Winner', 'Ananya Rao', 0.5, 0.52, 12, { colour: '#FFFFFF' }),
@@ -500,13 +329,6 @@ export const PRODUCTS: SeedProduct[] = [
         widthMm: plaque.w,
         heightMm: plaque.h,
         shape: 'round',
-        art: {
-          backgroundColour: '#D9A86B',
-          shapes: [
-            shape(plaque, 'ring', 'ellipse', 0.05, 0.05, 0.9, 0.9, { stroke: '#5B3A1C', strokeMm: 1.2 }),
-            shape(plaque, 'peak', 'line', 0.3, 0.2, 0.4, 0.2, { stroke: '#5B3A1C', strokeMm: 1 }),
-          ],
-        },
         placeholders: [
           ph(plaque, 'family', 'Family name', 'The Verma cabin', 0.5, 0.56, 16, { colour: '#5B3A1C' }),
           ph(plaque, 'since', 'Since', 'since 2014', 0.5, 0.7, 10, { colour: '#5B3A1C' }),
@@ -519,8 +341,8 @@ export const PRODUCTS: SeedProduct[] = [
     slug: 'acrylic-keyrings',
     division: 'laser',
     name: 'Acrylic keyrings',
-    status: 'draft',
-    artKey: 'laser',
+    status: 'live',
+    artKey: 'keyring',
     summary: 'Cut acrylic keyrings with a printed face.',
     sizing: {
       mode: 'preset',
@@ -559,3 +381,10 @@ export const SETTINGS: Record<string, unknown> = {
   delivery: { mode: 'free' }, // D24
   business: { name: 'PressHouse', supportEmail: 'help@example.com', gstin: null, invoiceAddress: '' },
 };
+
+/** Each product with its extra configurations and templates (see more.ts). */
+export const PRODUCTS: SeedProduct[] = [...BASE, ...MORE_PRODUCTS].map((p) => ({
+  ...p,
+  options: [...p.options, ...(EXTRA_OPTIONS[p.slug] ?? [])],
+  templates: [...p.templates, ...(EXTRA_TEMPLATES[p.slug] ?? [])],
+}));

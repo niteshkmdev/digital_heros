@@ -13,6 +13,7 @@ import { ROLE_LABELS, type RoleKey } from '@/lib/access';
 import type { listUsers } from '@/server/services/users';
 import styles from '@/styles/modules/pages/admin.module.css';
 import { DATE } from './parts';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Data = Awaited<ReturnType<typeof listUsers>>;
 type Person = Data['users'][number];
@@ -124,7 +125,7 @@ export function UsersView() {
         />
       </div>
       {error && <p className={styles.alert}>{error}</p>}
-      {!data && !error && <p className={styles.note}>Loading…</p>}
+      {!data && !error && <Skeleton shape="table" />}
       {data && data.users.length === 0 && (
         <div className={styles.empty}>
           <p>No one matches. Clear a filter or change the search.</p>
@@ -246,7 +247,7 @@ function ConfirmAction({ action, onClose, onDone }: { action: Action | null; onC
           <DialogClose asChild>
             <Button kind="quiet">Cancel</Button>
           </DialogClose>
-          <Button kind={copy?.danger ? 'danger' : 'primary'} onClick={go} disabled={busy}>
+          <Button kind={copy?.danger ? 'danger' : 'primary'} onClick={go} busy={busy}>
             {copy?.verb}
           </Button>
         </>
@@ -295,7 +296,7 @@ function InviteDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
           <DialogClose asChild>
             <Button kind="quiet">Cancel</Button>
           </DialogClose>
-          <Button onClick={send} disabled={busy}>
+          <Button busy={busy} onClick={send}>
             {busy ? 'Sending…' : 'Send invite'}
           </Button>
         </>

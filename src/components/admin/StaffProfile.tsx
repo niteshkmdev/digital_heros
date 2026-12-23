@@ -6,6 +6,7 @@ import { Field } from '@/components/ui/Field';
 import { apiCall, ApiClientError } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -20,7 +21,7 @@ export function StaffProfile() {
   useEffect(() => {
     apiCall<{ name: string; phone: string; email: string; role: string }>('/api/v1/admin/profile').then(setForm);
   }, []);
-  if (!form) return <p className={styles.note}>Loading…</p>;
+  if (!form) return <Skeleton shape="form" />;
 
   const save = async () => {
     setFields({});

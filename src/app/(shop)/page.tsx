@@ -8,6 +8,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { getCatalogue, getPublicProduct } from '@/server/services/catalogue';
 import { getShowcase } from '@/server/services/showcase';
 import styles from '@/styles/modules/pages/storefront.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: { absolute: 'PressHouse | Labels, race numbers, stamps, trophies and more' } };
 
@@ -22,13 +23,15 @@ async function Storefront() {
   const [divisions, showcase] = await Promise.all([getCatalogue(), getShowcase()]);
   const products = divisions.flatMap((d) => d.products);
   const artOf = (slug: string) => showcase.find((s) => s.product.slug === slug);
+  // the home page shows one tile per division, so it stays short however many products there are
+  const lead = divisions.filter((d) => d.products.length > 0).map((d) => ({ division: d, product: d.products[0] }));
   // the quick quote prices the first product that can be sized freely, else the first one
   const quickSlug = products.find((p) => p.routes.designer)?.slug ?? products[0]?.slug;
   const quick = quickSlug ? await getPublicProduct(quickSlug) : null;
   const csv = products.find((p) => p.routes.csv);
   const csvArt = csv ? artOf(csv.slug) : undefined;
   // one piece of work from each of three different products
-  const bench = products.flatMap((p) => artOf(p.slug) ?? []).slice(0, 3);
+  const bench = products.flatMap((p) => showcase.filter((s) => s.product.slug === p.slug).slice(0, 1)).slice(0, 6);
 
   return (
     <main>
@@ -41,11 +44,11 @@ async function Storefront() {
               proof.
             </p>
             <ul className={styles.heroTiles} aria-label="Products">
-              {products.slice(0, 6).map((p) => (
+              {lead.map(({ division: d, product: p }) => (
                 <li key={p.slug}>
                   <Link href={`/products/${p.slug}`} className={styles.heroTile}>
-                    <span className={styles.heroArt} dangerouslySetInnerHTML={{ __html: artOf(p.slug)?.svg ?? '' }} aria-hidden />
-                    {p.name}
+                    <span className={styles.heroArt} dangerouslySetInnerHTML={{ __html: artOf(p.slug)?.mockup ?? '' }} aria-hidden />
+                    {d.name}
                   </Link>
                 </li>
               ))}
@@ -60,15 +63,20 @@ async function Storefront() {
           <div className={styles.sectionHead}>
             <div>
               <h2 id="ranges" className={styles.h2}>
-                {products.length === 6 ? 'Six ranges, one bench' : 'Everything on the bench'}
+                {lead.length === 6 ? 'Six ranges, one bench' : 'Everything on the bench'}
               </h2>
               <p>Each product takes any size or option it supports. Prices update as you choose.</p>
             </div>
             <Link href="/products">Compare all products</Link>
           </div>
           <div className={styles.tiles}>
-            {products.map((p) => (
-              <ProductTile key={p.slug} product={p} art={artOf(p.slug)} />
+            {lead.map(({ division: d, product: p }) => (
+              <ProductTile
+                key={p.slug}
+                product={p}
+                art={artOf(p.slug)}
+                note={d.products.length > 1 ? `+${d.products.length - 1} more in ${d.name.toLowerCase()}` : undefined}
+              />
             ))}
           </div>
         </section>
@@ -118,7 +126,7 @@ async function Storefront() {
               <ButtonLink href={`/products/${csv.slug}`}>Price {csv.name.toLowerCase()}</ButtonLink>
             </div>
             <div className={styles.darkArt}>
-              <Art svg={csvArt?.svg ?? null} label={`${csv.name}, sample`} marks={false} />
+              <Art svg={csvArt?.mockup ?? null} label={`${csv.name}, illustration`} photo />
             </div>
           </div>
         </section>
@@ -132,7 +140,7 @@ export default function Home() {
     <Suspense
       fallback={
         <main className={styles.page}>
-          <p>Loading…</p>
+          <Skeleton shape="grid" />
         </main>
       }
     >

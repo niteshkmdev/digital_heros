@@ -15,6 +15,8 @@ npm run dev
 
 Other commands: `npm test` (unit), `npm run test:int` (needs the dev server running), `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`.
 
+For sample jobs in every stage, start `npm run dev` and run `npm run db:seed:demo` in another terminal. It signs in as the seed customer and admin and places orders through the API. It only runs against a local server, and does nothing if that customer already has orders. `npm run test:int` deletes those orders.
+
 ## Designer limits
 
 The online designer draws text as outlines from eight bundled fonts, so what the customer sees is what prints. This has consequences:
@@ -48,7 +50,7 @@ Customers get emails for a confirmed order, a proof ready to check, a job in pro
 
 ## Public site
 
-`/` is the storefront: a hero with a quick quote, equal-weight product tiles, how an order runs, sample work and the CSV band. `/products` and `/products/{slug}` price live in the browser with the same `priceQuote()` the server uses, show how the price is made and a unit-price ladder, and open the designer or the upload page with the same choices (they travel in the link: `size`, `preset`, `qty`, `o.<option>`). `/calculator` prices any product, `/gallery` shows sample work by product family, `/upload` takes finished artwork into the cart, and `/how-it-works` explains the proof promise. Sample work is drawn from the live templates by the same renderer as the designer and print engine; after pulling, run `npm run db:seed` so the seed templates get their fixed art.
+`/` is the storefront: a hero with a quick quote, equal-weight product tiles, how an order runs, sample work and the CSV band. `/products` and `/products/{slug}` price live in the browser with the same `priceQuote()` the server uses, show how the price is made and a unit-price ladder, and open the designer or the upload page with the same choices (they travel in the link: `size`, `preset`, `qty`, `o.<option>`). `/calculator` prices any product, `/gallery` shows sample work by product family, `/upload` takes finished artwork into the cart, and `/how-it-works` explains the proof promise. The seed loads 20 products across the six divisions and 28 templates. Each template has its own artwork (drawn in `src/server/db/seed/art.ts`, uploaded to storage by `npm run db:seed`), and tiles and the gallery show it on the product. The pictures and the logo examples are original illustrations, not photographs.
 
 ## Payments
 

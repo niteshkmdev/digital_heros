@@ -77,7 +77,7 @@ export function ResetForm() {
           autoComplete="new-password"
           error={mismatch ? 'The two passwords are different.' : undefined}
         />
-        <Button type="submit" block icon={<KeyRound size={18} aria-hidden />} disabled={busy}>
+        <Button busy={busy} type="submit" block icon={<KeyRound size={18} aria-hidden />}>
           {busy ? 'Saving…' : 'Save password'}
         </Button>
       </form>

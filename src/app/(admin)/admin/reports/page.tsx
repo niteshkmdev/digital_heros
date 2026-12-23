@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ReportsView } from '@/components/admin/ReportsView';
 import { requirePermission } from '@/server/auth/session';
 import styles from '@/styles/modules/pages/admin.module.css';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = { title: 'Reports' };
 
@@ -20,7 +21,7 @@ export default function ReportsPage() {
           <p className={styles.sub}>Orders, revenue and what each product family brings in.</p>
         </div>
       </div>
-      <Suspense fallback={<p className={styles.note}>Loading…</p>}>
+      <Suspense fallback={<Skeleton shape="stats" />}>
         <Gate />
       </Suspense>
     </main>

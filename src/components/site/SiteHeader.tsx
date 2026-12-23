@@ -1,5 +1,6 @@
 'use client';
 
+import { CART_CHANGED } from '@/lib/api-client';
 import { ChevronDown, FileText, LogIn, Menu, ShoppingBag, Truck, Upload, X, ReceiptIndianRupee } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,17 +32,25 @@ export function SiteHeader({ products }: { products: NavProduct[] }) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
 
-  // the cart count follows the page: a visit to any page after an add shows the new number
+  // the cart count: read on every page, after every cart change, and on coming back to the tab
   const signedIn = Boolean(session);
   useEffect(() => {
     if (!signedIn) return;
     let live = true;
-    fetch('/api/v1/cart')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((b: { data?: { items?: unknown[] } } | null) => live && setCount(b?.data?.items?.length ?? 0))
-      .catch(() => undefined);
+    const read = () =>
+      fetch('/api/v1/cart')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b: { data?: { items?: unknown[] } } | null) => {
+          if (live && b?.data) setCount(b.data.items?.length ?? 0);
+        })
+        .catch(() => undefined);
+    void read();
+    window.addEventListener(CART_CHANGED, read);
+    window.addEventListener('focus', read);
     return () => {
       live = false;
+      window.removeEventListener(CART_CHANGED, read);
+      window.removeEventListener('focus', read);
     };
   }, [signedIn, path]);
 

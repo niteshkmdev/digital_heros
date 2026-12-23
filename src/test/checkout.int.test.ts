@@ -122,6 +122,14 @@ describe('the cart', () => {
     expect((await stranger.request(`/api/v1/cart/items/${itemId}`, { method: 'PATCH', body: { qty: 5 } })).status).toBe(404);
   });
 
+  it('keeps one line when the same design is added again, with the newest quantity', async () => {
+    const before = (await buyer.request('/api/v1/cart')).json.data;
+    const again = (await addToCart(buyer, before.items[0].designId, 150)).json.data;
+    expect(again.items).toHaveLength(before.items.length);
+    expect(again.items[0]).toMatchObject({ id: before.items[0].id, qty: 150 });
+    await addToCart(buyer, before.items[0].designId, before.items[0].qty);
+  });
+
   it('prices a new quantity again, and refuses one the product does not allow', async () => {
     const before = (await buyer.request('/api/v1/cart')).json.data;
     const more = await buyer.request(`/api/v1/cart/items/${itemId}`, { method: 'PATCH', body: { qty: 200 } });

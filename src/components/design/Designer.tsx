@@ -86,6 +86,8 @@ export function Designer({ product, templates, assets }: Props) {
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
   const [designId, setDesignId] = useState<string | null>(null);
+  // saving again and pressing the cart button updates that cart line, so the button says so
+  const [inCart, setInCart] = useState(false);
   const [artwork, setArtwork] = useState<{ id: string; name: string } | null>(null);
   const [csv, setCsv] = useState<CsvData | null>(null);
   const [csvName, setCsvName] = useState<string | null>(null);
@@ -377,7 +379,8 @@ export function Designer({ product, templates, assets }: Props) {
     setBusy(true);
     try {
       await apiCall('/api/v1/cart/items', { body: { designId: id } });
-      setNotice({ tone: 'ok', text: 'Added to your cart.', cart: true });
+      setNotice({ tone: 'ok', text: inCart ? 'Your cart is updated.' : 'Added to your cart.', cart: true });
+      setInCart(true);
     } catch (e) {
       setNotice({ tone: 'bad', text: e instanceof ApiClientError ? (Object.values(e.fields).flat()[0] ?? e.message) : 'We could not add it to your cart.' });
     } finally {
@@ -430,7 +433,7 @@ export function Designer({ product, templates, assets }: Props) {
             {designId ? 'Save changes' : 'Save design'}
           </Button>
           <Button icon={<ShoppingCart size={17} aria-hidden />} disabled={!canSave} onClick={() => void addToCart()}>
-            Add to cart
+            {inCart ? 'Update cart' : 'Add to cart'}
           </Button>
         </div>
       </header>

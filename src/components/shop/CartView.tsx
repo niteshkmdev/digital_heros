@@ -47,8 +47,10 @@ export function CartView() {
     setBusy(true);
     try {
       setCart(await apiCall<Cart>(`/api/v1/cart/items/${id}`, { method: 'DELETE' }));
-    } catch {
-      setError('We could not remove that item.');
+    } catch (e) {
+      // already gone (checked out or removed in another tab): show the cart as it is now
+      if (e instanceof ApiClientError && e.status === 404) setCart(await apiCall<Cart>('/api/v1/cart').catch(() => null));
+      else setError('We could not remove that item.');
     } finally {
       setBusy(false);
     }

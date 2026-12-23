@@ -14,6 +14,10 @@ export class ApiClientError extends Error {
   }
 }
 
+/** Fired on `window` after a call that can change what is in the cart, so the header count follows at once. */
+export const CART_CHANGED = 'cart:changed';
+const CHANGES_CART = /^\/api\/v1\/(cart|checkout|jobs\/[^/]+\/reorder)/;
+
 export async function apiCall<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   let res: Response;
   try {
@@ -26,6 +30,10 @@ export async function apiCall<T>(path: string, init: { method?: string; body?: u
     throw new ApiClientError('We could not reach the server. Check your connection and try again.', 'network', 0);
   }
   const body = (await res.json().catch(() => null)) as { data?: T; error?: { code: string; message: string; fields?: Record<string, string[]> } } | null;
-  if (body && 'data' in body && body.data !== undefined) return body.data;
+  if (body && 'data' in body && body.data !== undefined) {
+    const method = init.method ?? (init.body ? 'POST' : 'GET');
+    if (method !== 'GET' && CHANGES_CART.test(path)) window.dispatchEvent(new Event(CART_CHANGED));
+    return body.data;
+  }
   throw new ApiClientError(body?.error?.message ?? 'Something went wrong. Try again.', body?.error?.code ?? 'unknown', res.status, body?.error?.fields);
 }

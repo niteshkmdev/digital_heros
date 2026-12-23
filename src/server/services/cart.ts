@@ -158,13 +158,11 @@ type Placement = {
 async function placeItem(actor: Actor, p: Placement) {
   const cart = await ensureCart(actor);
   await db().transaction(async (tx) => {
-    const items = await tx.select({ position: orderItem.position }).from(orderItem).where(eq(orderItem.orderId, cart.id));
-    if (items.length >= MAX_CART_ITEMS) throw badRequest(`A cart holds up to ${MAX_CART_ITEMS} items. Check out first, then order the rest.`, 'cart_full');
-    const position = Math.max(0, ...items.map((i) => i.position)) + 1;
-    await tx.insert(orderItem).values({
-      orderId: cart.id,
-      position,
-      jobNumber: provisionalJobNumber(cart.number, position),
+    const items = await tx
+      .select({ id: orderItem.id, position: orderItem.position, designId: orderItem.designId })
+      .from(orderItem)
+      .where(eq(orderItem.orderId, cart.id));
+    const values = {
       productId: p.productId,
       productVersion: p.productVersion,
       config: p.priced.snapshot,
@@ -177,7 +175,15 @@ async function placeItem(actor: Actor, p: Placement) {
       subtotalPaise: p.priced.subtotalPaise,
       taxPaise: p.priced.taxPaise,
       totalPaise: p.priced.totalPaise,
-    });
+    };
+    // one line per saved design: adding it again brings that line up to date, it does not order it twice
+    const same = p.designId ? items.find((i) => i.designId === p.designId) : undefined;
+    if (same) await tx.update(orderItem).set(values).where(eq(orderItem.id, same.id));
+    else {
+      if (items.length >= MAX_CART_ITEMS) throw badRequest(`A cart holds up to ${MAX_CART_ITEMS} items. Check out first, then order the rest.`, 'cart_full');
+      const position = Math.max(0, ...items.map((i) => i.position)) + 1;
+      await tx.insert(orderItem).values({ ...values, orderId: cart.id, position, jobNumber: provisionalJobNumber(cart.number, position) });
+    }
     await recalc(tx, cart.id);
     await voidOpenPayments(tx, cart.id);
   });
